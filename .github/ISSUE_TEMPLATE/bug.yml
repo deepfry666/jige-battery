@@ -13,7 +13,7 @@ body:
     attributes:
       label: 几格版本
       description: 可在「设置」页底部或诊断报告开头查看；如果是测试版，请写明 7 位提交号。
-      placeholder: 例如：0.2.26 或 0.2.27 测试版（abc1234）
+      placeholder: 例如：0.2.28 或 0.2.29 测试版（abc1234）
     validations:
       required: true
   - type: input
