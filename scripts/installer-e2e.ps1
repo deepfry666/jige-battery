@@ -87,12 +87,25 @@ function Get-RunValue {
   return $null
 }
 
+# 不能用 Start-Process -Wait：它会等待整棵进程树，而静默安装结束时会以 --after-setup 拉起常驻托盘，
+# 导致永远等不到返回（首次 CI 因此卡满 20 分钟）。这里只等安装程序本身，并设超时尽快失败。
+function Start-AndWait([string] $Path, [string[]] $Arguments, [int] $TimeoutSeconds, [string] $LogPath) {
+  $process = Start-Process -FilePath $Path -ArgumentList $Arguments -PassThru
+  $null = $process.Handle # 先取句柄，进程退出后才能读到 ExitCode
+  if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+    try { $process.Kill($true) } catch { }
+    if ($LogPath -and (Test-Path $LogPath)) { Get-Content $LogPath -Tail 60 | Write-Host }
+    Fail "$([IO.Path]::GetFileName($Path)) 在 ${TimeoutSeconds}s 内没有退出"
+  }
+  return $process.ExitCode
+}
+
 function Invoke-Installer([string] $Path, [string] $LogName) {
   $log = Join-Path $LogDir $LogName
-  $process = Start-Process -FilePath $Path -ArgumentList ($SilentArgs + "/LOG=`"$log`"") -Wait -PassThru
-  if ($process.ExitCode -ne 0) {
+  $exitCode = Start-AndWait $Path ($SilentArgs + "/LOG=`"$log`"") 180 $log
+  if ($exitCode -ne 0) {
     if (Test-Path $log) { Get-Content $log -Tail 60 | Write-Host }
-    Fail "$([IO.Path]::GetFileName($Path)) 静默安装退出码 $($process.ExitCode)（5 = 文件被占用回滚，见 #28）"
+    Fail "$([IO.Path]::GetFileName($Path)) 静默安装退出码 $exitCode（5 = 文件被占用回滚，见 #28）"
   }
   Write-Host "  ✓ $([IO.Path]::GetFileName($Path)) 静默安装退出码 0"
 }
@@ -157,8 +170,9 @@ EndStep
 Step '静默卸载'
 $uninstaller = Join-Path $InstallDir 'unins000.exe'
 Assert-True (Test-Path $uninstaller) '安装目录存在 unins000.exe'
-$process = Start-Process -FilePath $uninstaller -ArgumentList ($SilentArgs + "/LOG=`"$(Join-Path $LogDir 'uninstall.log')`"") -Wait -PassThru
-Assert-True ($process.ExitCode -eq 0) "卸载程序退出码 0（实际 $($process.ExitCode)）"
+$uninstallLog = Join-Path $LogDir 'uninstall.log'
+$uninstallExit = Start-AndWait $uninstaller ($SilentArgs + "/LOG=`"$uninstallLog`"") 180 $uninstallLog
+Assert-True ($uninstallExit -eq 0) "卸载程序退出码 0（实际 $uninstallExit）"
 # Inno Setup 卸载程序会把自身复制到临时目录后再执行，原进程可能先于实际卸载结束。
 $removed = Wait-Until { -not (Test-Path $UninstallKey) -and -not (Test-Path $ExePath) } 60 '卸载完成'
 Assert-True $removed '卸载项与 Jige.exe 已移除'
