@@ -72,11 +72,13 @@ internal static class ExtendedPeripheralProtocol
         new(0x0C45, 0xFEFC, "AULA F87 Pro V2C", DeviceKind.Keyboard, ExtendedProtocolKind.AulaF87Kb,
             "AULA HUB / HaloBattery（MIT）"),
 
-        // Keychron 无线接收器与鼠标（64B Feature B3 06 -> Input B4 06）
+        // Keychron 无线接收器与鼠标（64B Feature B3 06 -> Input B4 06；[20] 低 7 位为电量、bit7 为充电中）
         new(0x3434, 0xD028, "Keychron Ultra-Link 8K", DeviceKind.Mouse, ExtendedProtocolKind.KeychronB3,
             "keychron-battery-dkms / HaloBattery（MIT）", DeviceConnection.Receiver, 4),
         new(0x3434, 0xD048, "Keychron M5", DeviceKind.Mouse, ExtendedProtocolKind.KeychronB3,
             "keychron-battery-dkms / HaloBattery（MIT）", DeviceConnection.UsbCable, 4),
+        new(0x3434, 0xD049, "Keychron M6 8K", DeviceKind.Mouse, ExtendedProtocolKind.KeychronB3,
+            "keychron-battery-dkms（仅参考协议事实）", DeviceConnection.UsbCable, 4),
         new(0x3434, 0xD026, "Keychron Nape Pro", DeviceKind.Mouse, ExtendedProtocolKind.KeychronB3,
             "HaloBattery（MIT）", DeviceConnection.Receiver, 1),
 
@@ -327,12 +329,29 @@ internal static class ExtendedPeripheralProtocol
         return false;
     }
 
-    public static bool TryDecodeKeychron(ReadOnlySpan<byte> r, out int level)
+    /// <summary>Keychron 状态请求 <c>B3 06</c> 只在这个电量集合上允许改用输出报告重发（HaloBattery #373 / #270）。</summary>
+    public const ushort KeychronBatteryUsagePage = 0xFFC1;
+    /// <summary>VIA 配置通道：接受写入但从不回复 <c>B3 06</c>，绝不向它发送电量查询（HaloBattery #270 / #421）。</summary>
+    public const ushort KeychronViaUsagePage = 0xFF60;
+
+    public static bool AllowsKeychronOutputFallback(HidInterface hid) =>
+        hid is { UsagePage: KeychronBatteryUsagePage, Usage: 0x0001, OutputLength: >= 64 };
+
+    /// <summary>
+    /// 解析 Keychron <c>B4 06</c> 状态回复：<c>[20]</c> 低 7 位为电量（0..100），bit7 为充电中
+    /// （keychron-battery-dkms 的 <c>KEYCHRON_BATTERY_CHARGING</c>，HaloBattery #373）。
+    /// </summary>
+    public static bool TryDecodeKeychron(ReadOnlySpan<byte> r, out int level, out bool charging)
     {
         level = 0;
-        if (r.Length <= 20 || r[0] != 0xB4 || r[1] != 0x06 || r[20] > 100)
+        charging = false;
+        if (r.Length <= 20 || r[0] != 0xB4 || r[1] != 0x06)
             return false;
-        level = r[20];
+        int value = r[20] & 0x7F;
+        if (value > 100)
+            return false;
+        level = value;
+        charging = (r[20] & 0x80) != 0;
         return true;
     }
 
@@ -496,7 +515,7 @@ internal sealed class ExtendedPeripheralsAdapter(SafetyGateStore? gates = null, 
             ExtendedProtocolKind.AjazzGearHubV5 => hid is { UsagePage: 0xFFFF, Usage: 0x0002, FeatureLength: 65 } ? model : null,
             ExtendedProtocolKind.MchoseV3_4D => hid is { UsagePage: 0xFF01, Usage: 0x0001, InputLength: 64, OutputLength: 64 } ? model : null,
             ExtendedProtocolKind.AulaF87Kb => hid is { UsagePage: 0xFF80, Usage: 0x0001, InputLength: 33, OutputLength: 33 } ? model : null,
-            ExtendedProtocolKind.KeychronB3 => hid is { UsagePage: >= 0xFF00, FeatureLength: >= 64, InputLength: >= 64 } ? model : null,
+            ExtendedProtocolKind.KeychronB3 => hid is { UsagePage: >= 0xFF00 and not ExtendedPeripheralProtocol.KeychronViaUsagePage, FeatureLength: >= 64, InputLength: >= 64 } ? model : null,
             ExtendedProtocolKind.AudezeMaxwell => hid is { UsagePage: 0xFF13, Usage: 0x0001, InputLength: 62, OutputLength: 62 } ? model : null,
             ExtendedProtocolKind.Scyrox2E => hid is { UsagePage: 0xFF00, InputLength: ExtendedPeripheralProtocol.ScyroxReportLength, OutputLength: ExtendedPeripheralProtocol.ScyroxReportLength } &&
                 ExtendedPeripheralProtocol.TryResolveScyroxReportIds(hid, out _, out _) ? model : null,
@@ -647,11 +666,39 @@ internal sealed class ExtendedPeripheralsAdapter(SafetyGateStore? gates = null, 
     {
         int featLen = endpoint.FeatureLength!.Value;
         int inLen = endpoint.InputLength!.Value;
-        var req = VerifiedRequest(ExtendedProtocolKind.KeychronB3, featLen);
+        bool outputFallback = ExtendedPeripheralProtocol.AllowsKeychronOutputFallback(endpoint);
+        var featureReq = VerifiedRequest(ExtendedProtocolKind.KeychronB3, featLen);
         using var inputSession = transport.OpenHid(endpoint with { InputOnly = true, RequiredInputReportId = 0xB4 }, token);
-        using var featureSession = transport.OpenHid(endpoint with { FeatureOnly = true, RequiredFeatureReportId = 0xB3 }, token);
+        (int Level, bool Charging)? status;
+        using (var featureSession = transport.OpenHid(endpoint with { FeatureOnly = true, RequiredFeatureReportId = 0xB3 }, token))
+        {
+            // 有输出报告兜底时把首轮等待缩短到 HaloBattery 的 500 ms，避免两轮叠加拖慢轮询。
+            status = await ExchangeKeychronAsync(inputSession, inLen,
+                t => featureSession.WriteFeatureAsync(featureReq, t), featureReq,
+                refusalIsRecoverable: outputFallback, outputFallback ? 500 : 800, trace, token).ConfigureAwait(false);
+        }
+        if (status is null && outputFallback)
+        {
+            // 部分 Ultra-Link 8K 拒收 SET_FEATURE（#373），Link-KM 接收后不回复（#270）：
+            // 仅在 FFC1:0001 电量集合上，以同一帧只读状态请求改走输出报告（keychron-battery-dkms 用的正是输出报告）。
+            var outputReq = VerifiedRequest(ExtendedProtocolKind.KeychronB3, endpoint.OutputLength!.Value);
+            using var outputSession = transport.OpenHid(endpoint with { RequiredOutputReportId = 0xB3 }, token);
+            status = await ExchangeKeychronAsync(inputSession, inLen,
+                t => outputSession.WriteOutputAsync(outputReq, t), outputReq,
+                refusalIsRecoverable: false, 500, trace, token).ConfigureAwait(false);
+        }
+        if (status is not { } s)
+            return new(target.Device, null, false, ChargingState.Unknown, LinkState.Asleep, DateTimeOffset.UtcNow, ReadIssue.Timeout);
+        var charging = s.Charging ? ChargingState.Charging : ChargingState.NotCharging;
+        return new(target.Device, s.Level, false, charging, LinkState.Online, DateTimeOffset.UtcNow);
+    }
+
+    private static async ValueTask<(int Level, bool Charging)?> ExchangeKeychronAsync(
+        IHidSession inputSession, int inLen, Func<CancellationToken, ValueTask> send, byte[] request,
+        bool refusalIsRecoverable, int timeoutMs, FrameTrace? trace, CancellationToken token)
+    {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(800);
+        deadline.CancelAfter(timeoutMs);
         var dt = deadline.Token;
         var buffer = new byte[inLen];
         Task<int>? pending = null;
@@ -660,8 +707,15 @@ internal sealed class ExtendedPeripheralsAdapter(SafetyGateStore? gates = null, 
             pending = inputSession.ReadInputAsync(buffer, dt).AsTask();
             if (pending.IsFaulted || pending.IsCanceled)
                 await pending.ConfigureAwait(false);
-            await featureSession.WriteFeatureAsync(req, dt).ConfigureAwait(false);
-            trace?.Invoke(FrameDirection.Sent, req);
+            try
+            {
+                await send(dt).ConfigureAwait(false);
+            }
+            catch (TransportException) when (refusalIsRecoverable && !token.IsCancellationRequested)
+            {
+                return null;
+            }
+            trace?.Invoke(FrameDirection.Sent, request);
             for (int attempt = 0; attempt < 6; attempt++)
             {
                 dt.ThrowIfCancellationRequested();
@@ -671,8 +725,8 @@ internal sealed class ExtendedPeripheralsAdapter(SafetyGateStore? gates = null, 
                 pending = null;
                 var frame = count == buffer.Length ? buffer : buffer[..count];
                 trace?.Invoke(FrameDirection.Received, frame);
-                if (ExtendedPeripheralProtocol.TryDecodeKeychron(frame, out int level))
-                    return new(target.Device, level, false, ChargingState.Unknown, LinkState.Online, DateTimeOffset.UtcNow);
+                if (ExtendedPeripheralProtocol.TryDecodeKeychron(frame, out int level, out bool charging))
+                    return (level, charging);
             }
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
@@ -686,7 +740,7 @@ internal sealed class ExtendedPeripheralsAdapter(SafetyGateStore? gates = null, 
                 await ((Task)pending).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
         }
-        return new(target.Device, null, false, ChargingState.Unknown, LinkState.Asleep, DateTimeOffset.UtcNow, ReadIssue.Timeout);
+        return null;
     }
 
     private static async ValueTask<BatteryReading> ReadAudezeAsync(

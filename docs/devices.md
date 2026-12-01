@@ -276,8 +276,10 @@ Razer 90B 全量对齐 OpenRazer（`razermouse_driver.c` / `razerkbd_driver.c`�
 | Scyrox 新代无线鼠标（接收器，按 `linkPid` 自动识别 V6S / V8S / V12 系列） | `395A:0002/0004/0006/0008/000A/000C/000E/0010` | Scyrox 2E (64B)（`FF00` 64B Output/Input） | 仅按资料 | Scyrox 官方网页驱动（`gaming.scyrox.net`） |
 | Scyrox V12L / V12M / V12L-U / V12M-U / V6S / V8S（有线） | `395A:0003/0005/0007/0009/000B/000D/000F` | Scyrox 2E (64B)（`FF00` 64B Output/Input） | 仅按资料 | Scyrox 官方网页驱动（`gaming.scyrox.net`） |
 | AULA 狼蛛 F87 Pro V2C 键盘 | `0C45:FEFC` | AULA `AA 10` 键盘（`FF80:0001` 33B） | 仅按资料 | AULA HUB / HaloBattery（MIT） |
-| Keychron Ultra-Link 8K / M5 / Nape Pro | `3434:D028/D048/D026` | Keychron `B3/B4`（64B Feature → Input） | 仅按资料 | keychron-battery-dkms / HaloBattery（MIT） |
+| Keychron Ultra-Link 8K / M5 / M6 8K / Nape Pro | `3434:D028/D048/D049/D026` | Keychron `B3/B4`（64B Feature → Input；`[20]` 低 7 位电量、bit7 充电中；`FFC1:0001` 集合拒收或不回 Feature 时同帧改走 Output） | 仅按资料 | keychron-battery-dkms（仅参考协议事实）/ HaloBattery（MIT） |
 | Audeze Maxwell / Maxwell 2（无线/有线） | `3329:4B19/4B18/4B1A/4B1E/4B29/4B28` | Audeze `0CD6`（`FF13:0001` 单帧只读查询） | 仅按资料 | HeadsetControl / HaloBattery（MIT） |
+
+> **渴创 Keychron 键盘**：蓝牙连接时由 [Windows 蓝牙电量](protocols.md#windows-蓝牙电量属性) 显示。Q / K / V Max 等键盘经 2.4 GHz Keychron Link 接收器连接时，目前没有可核实的公开只读电量协议（Keychron QMK 固件的 raw HID 命令表里没有电量查询，社区 Windows 实测也未收到回复），按只读红线暂不适配。如果你有这类键盘，欢迎按 [抓包教程](capture-guide.md) 抓取 Keychron Launcher 显示电量时的 `.pcapng` 并提交设备报告。
 
 ---
 
