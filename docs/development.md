@@ -42,7 +42,7 @@ dotnet publish src/Jige.Tray/Jige.Tray.csproj -c Release -r win-x64 -p:PublishAo
 
 ### 发布流程
 
-- 每次推送到 `main`，[`build.yml`](../.github/workflows/build.yml) 会编译运行测试、发布两个 NativeAOT 程序（`jige-probe-win-x64` 与 `jige-tray-win-x64`）并做启动自检；[`prerelease.yml`](../.github/workflows/prerelease.yml) 会独立编译打包测试版安装器并更新滚动测试版 [`prerelease-build`](https://github.com/deepfry666/jige-battery/releases/tag/prerelease-build)（国内镜像：[安装包](https://download.imfourj.cn/jige-battery/prerelease/Jige-Setup-prerelease-x64.exe) · [SHA256SUMS.txt](https://download.imfourj.cn/jige-battery/prerelease/SHA256SUMS.txt)）。几格内置的检查更新只看正式版。
+- 每次推送到 `main`，[`build.yml`](../.github/workflows/build.yml) 会编译运行测试、发布两个 NativeAOT 程序（`jige-probe-win-x64` 与 `jige-tray-win-x64`）并做启动自检，随后用本次托盘编译安装器，以最新正式版为起点跑一遍「静默安装 → 托盘运行中覆盖升级 → 静默卸载」端到端验收（[`scripts/installer-e2e.ps1`](../scripts/installer-e2e.ps1)，PR 同样执行）；[`prerelease.yml`](../.github/workflows/prerelease.yml) 会独立编译打包测试版安装器并更新滚动测试版 [`prerelease-build`](https://github.com/deepfry666/jige-battery/releases/tag/prerelease-build)（国内镜像：[安装包](https://download.imfourj.cn/jige-battery/prerelease/Jige-Setup-prerelease-x64.exe) · [SHA256SUMS.txt](https://download.imfourj.cn/jige-battery/prerelease/SHA256SUMS.txt)）。几格内置的检查更新只看正式版。
 - 发布正式版：先同步 `Directory.Build.props`、`installer/jige.iss`、`site/index.html`、`site/download.html` 与 `README.md` 中的版本号（及 `site/index.html` 的静态回退更新摘要），在 [CHANGELOG.md](../CHANGELOG.md) 写好 `## [x.y.z]`，然后打标签推送：
 
   ```sh
@@ -51,7 +51,7 @@ dotnet publish src/Jige.Tray/Jige.Tray.csproj -c Release -r win-x64 -p:PublishAo
   ```
 
   发布工作流会运行测试和托盘自检，用 `installer/jige.iss` 编译安装器，上传安装包和 `SHA256SUMS.txt`，创建 GitHub Release，并同步到国内镜像。发布后把 `main` 的版本号升到下一个。
-- 安装器也可以在 Windows 本地复现：先发布托盘，再运行 `ISCC.exe /DAppVersion=x.y.z installer\jige.iss`。重新生成品牌资源：`python3 scripts/generate-icons.py`（需要 Node.js、npx 和 Pillow）。
+- 安装器也可以在 Windows 本地复现：先发布托盘，再运行 `ISCC.exe /DAppVersion=x.y.z installer\jige.iss`。端到端验收脚本会改动当前用户的安装目录、数据目录和 HKCU 注册表，只在没装过几格的测试账户里运行：`pwsh scripts\installer-e2e.ps1 -OldInstaller <旧版安装包> -NewInstaller <新安装包> -NewVersion x.y.z`。重新生成品牌资源：`python3 scripts/generate-icons.py`（需要 Node.js、npx 和 Pillow）。
 
 ## 待实机确认
 

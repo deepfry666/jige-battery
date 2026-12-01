@@ -77,3 +77,92 @@ jobs:
             artifacts/tray-win-x64/Jige.exe
             artifacts/tray-win-x64/LICENSE
           if-no-files-found: error
+
+  installer-e2e:
+    name: 安装 / 覆盖升级 / 卸载端到端验收
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 下载本次构建的托盘
+        uses: actions/download-artifact@v7
+        with:
+          name: jige-tray-win-x64
+          path: artifacts/tray-win-x64
+      - name: 编译本次构建的 Inno Setup 安装包
+        id: installer
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content Directory.Build.props -Raw -Encoding utf8
+          $version = ($props.Project.PropertyGroup.VersionPrefix | Select-Object -First 1).Trim()
+          $exe = Get-Item artifacts/tray-win-x64/Jige.exe
+          if ([version]$exe.VersionInfo.FileVersion -ne [version]"$version.0") {
+            throw "托盘文件版本 $($exe.VersionInfo.FileVersion) 与 VersionPrefix $version 不一致"
+          }
+          function Find-Compiler {
+            $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($command) { return $command.Source }
+            foreach ($root in @(${env:ProgramFiles(x86)}, $env:ProgramFiles)) {
+              foreach ($major in @(7, 6)) {
+                $candidate = Join-Path $root "Inno Setup $major/ISCC.exe"
+                if (Test-Path $candidate) { return $candidate }
+              }
+            }
+          }
+          $compiler = Find-Compiler
+          if (-not $compiler) {
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+              choco install innosetup --no-progress -y
+              if ($LASTEXITCODE -eq 0) { break }
+              if ($attempt -eq 3) { exit $LASTEXITCODE }
+              Start-Sleep -Seconds 5
+            }
+            $compiler = Find-Compiler
+          }
+          if (-not $compiler) { throw "找不到 Inno Setup 编译器 ISCC.exe" }
+          & $compiler "/DAppVersion=$version" 'installer/jige.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "path=artifacts/release/Jige-Setup-$version-x64.exe" >> $env:GITHUB_OUTPUT
+      - name: 下载并校验最新正式版安装包
+        id: stable
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'jige-stable'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern 'Jige-Setup-*-x64.exe' --pattern 'SHA256SUMS.txt' --dir $dir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installer = Get-ChildItem $dir -Filter 'Jige-Setup-*-x64.exe' | Select-Object -First 1
+          if (-not $installer) { throw "最新正式版缺少安装包" }
+          $expected = (Get-Content (Join-Path $dir 'SHA256SUMS.txt') | Where-Object { $_ -match [regex]::Escape($installer.Name) } | Select-Object -First 1)
+          if (-not $expected) { throw "SHA256SUMS.txt 没有 $($installer.Name) 的记录" }
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          if (-not $expected.ToLowerInvariant().StartsWith($hash)) { throw "$($installer.Name) 的 SHA-256 与 SHA256SUMS.txt 不一致" }
+          Write-Host "旧正式版：$($installer.Name)"
+          "path=$($installer.FullName)" >> $env:GITHUB_OUTPUT
+      - name: 静默安装旧版 → 托盘运行中覆盖升级 → 静默卸载
+        shell: pwsh
+        env:
+          OLD_INSTALLER: ${{ steps.stable.outputs.path }}
+          NEW_INSTALLER: ${{ steps.installer.outputs.path }}
+          NEW_VERSION: ${{ steps.installer.outputs.version }}
+        run: |
+          ./scripts/installer-e2e.ps1 -OldInstaller $env:OLD_INSTALLER -NewInstaller $env:NEW_INSTALLER `
+            -NewVersion $env:NEW_VERSION -LogDir (Join-Path $env:RUNNER_TEMP 'jige-installer-logs')
+      - name: 上传安装器日志
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jige-installer-e2e-logs
+          path: ${{ runner.temp }}/jige-installer-logs
+          if-no-files-found: ignore
+      - name: 清理残留托盘进程
+        if: always()
+        shell: pwsh
+        run: Get-Process -Name Jige -ErrorAction SilentlyContinue | Stop-Process -Force
