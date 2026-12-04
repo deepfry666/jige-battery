@@ -602,7 +602,7 @@ public static partial class DiagnosticPrivacy
                 result[lead + 25] = raw[lead + 25];
                 break;
             }
-            case ExtendedProtocolKind.KeychronB3 when ExtendedPeripheralProtocol.TryDecodeKeychron(raw, out _):
+            case ExtendedProtocolKind.KeychronB3 when ExtendedPeripheralProtocol.TryDecodeKeychron(raw, out _, out _):
                 raw[..2].CopyTo(result);
                 result[20] = raw[20];
                 break;

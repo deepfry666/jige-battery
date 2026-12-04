@@ -810,6 +810,130 @@ public sealed class BrandExpansionTests
     }
 
     [Fact]
+    public async Task KeychronTurboLinkG6HeAndM6SupportOutputChargingAndExcludeVia()
+    {
+        var registry = new AdapterRegistry(new ExtendedPeripheralsAdapter(null, TimeSpan.Zero));
+
+        // 1) Keychron TurboLink 8K (3434:D05A) 实机描述符形态：MI_01, FFC1:0001, 64/64/0，直接走 Output B3 06 -> Input B4 06
+        var turboLink = new HidInterface("kc-d05a", "p-d05a", 0x3434, 0xD05A, "Keychron TurboLink 8K", 0xFFC1, 1, 64, 64, 0, 1)
+        {
+            InputReportIds = "B4,B6",
+            OutputReportIds = "B3,B5"
+        };
+        var turboTarget = Assert.Single(registry.Detect(new([turboLink], [], [])));
+        Assert.Equal("Keychron TurboLink 8K", turboTarget.Target.Device.Name);
+        Assert.Equal(DeviceKind.Mouse, turboTarget.Target.Device.Kind);
+        Assert.Equal(DeviceConnection.Receiver, turboTarget.Target.Device.Connection);
+        Assert.Equal(VerificationTier.DocsOnly, turboTarget.Target.Device.Verification);
+
+        var replyDischarging = new byte[64];
+        replyDischarging[0] = 0xB4;
+        replyDischarging[1] = 0x06;
+        replyDischarging[20] = 0x4E; // 78%, bit7=0
+        replyDischarging[27] = 0xBB; // 非电量载荷，用于验证诊断脱敏清除
+        var turboTransport = new FakeReceiverTransport((turboLink.Path,
+        [
+            new(DiagnosticOperation.OpenHid),
+            new(DiagnosticOperation.HidOutput, Pad("B306", 64)),
+            new(DiagnosticOperation.HidInput, Convert.ToHexString(replyDischarging))
+        ]));
+        var turboReading = await registry.ReadAsync(turboTarget, turboTransport, null, CancellationToken.None);
+        Assert.Equal(78, turboReading.Percentage);
+        Assert.Equal(ChargingState.NotCharging, turboReading.Charging);
+        Assert.Equal(LinkState.Online, turboReading.Link);
+        var openedTurbo = Assert.Single(turboTransport.OpenedHids);
+        Assert.Equal((byte)0xB4, openedTurbo.RequiredInputReportId);
+        Assert.Equal((byte)0xB3, openedTurbo.RequiredOutputReportId);
+        Assert.Null(openedTurbo.RequiredFeatureReportId);
+        turboTransport.AssertComplete();
+
+        // 2) Keychron G6 HE 8K 有线模式 (3434:D09D)：同时兼容 MI_01 与 MI_02 的 FFC1:0001 (64/64/0)，并正确解析 bit7 充电位
+        foreach (byte mi in new byte[] { 1, 2 })
+        {
+            var g6He = new HidInterface($"kc-d09d-{mi}", $"p-d09d-{mi}", 0x3434, 0xD09D, "Keychron G6 HE 8K", 0xFFC1, 1, 64, 64, 0, mi);
+            var g6Target = Assert.Single(registry.Detect(new([g6He], [], [])));
+            Assert.Equal("Keychron G6 HE 8K", g6Target.Target.Device.Name);
+            Assert.Equal(DeviceConnection.UsbCable, g6Target.Target.Device.Connection);
+
+            var replyCharging = new byte[64];
+            replyCharging[0] = 0xB4;
+            replyCharging[1] = 0x06;
+            replyCharging[20] = 0xE3; // 99% (0x63) | charging bit (0x80)
+            var g6Transport = new FakeReceiverTransport((g6He.Path,
+            [
+                new(DiagnosticOperation.OpenHid),
+                new(DiagnosticOperation.HidOutput, Pad("B306", 64)),
+                new(DiagnosticOperation.HidInput, Convert.ToHexString(replyCharging))
+            ]));
+            var g6Reading = await registry.ReadAsync(g6Target, g6Transport, null, CancellationToken.None);
+            Assert.Equal(99, g6Reading.Percentage);
+            Assert.Equal(ChargingState.Charging, g6Reading.Charging);
+            Assert.Equal(LinkState.Online, g6Reading.Link);
+            g6Transport.AssertComplete();
+        }
+
+        // 3) Keychron M6 8K 有线模式 (3434:D049) 识别与解码
+        var m6 = new HidInterface("kc-d049", "p-d049", 0x3434, 0xD049, "Keychron M6 8K", 0xFFC1, 1, 64, 64, 0, 4);
+        var m6Target = Assert.Single(registry.Detect(new([m6], [], [])));
+        Assert.Equal("Keychron M6 8K", m6Target.Target.Device.Name);
+        Assert.Equal(DeviceConnection.UsbCable, m6Target.Target.Device.Connection);
+
+        // 4) Ultra-Link 8K (3434:D028) 在 FFC1:0001 同时声明 Feature 与 Output 时：
+        //    Feature 被拒绝 (IoError) 后仅在 FFC1:0001 回退同一帧 Output B3 06；VIA FF60 通道绝对排除。
+        var viaCollection = new HidInterface("kc-d028-rx", "p-d028-via", 0x3434, 0xD028, "Keychron Ultra-Link 8K", 0xFF60, 0x0061, 64, 64, 64, 2);
+        var ffc1Collection = new HidInterface("kc-d028-rx", "p-d028-ffc1", 0x3434, 0xD028, "Keychron Ultra-Link 8K", 0xFFC1, 1, 64, 64, 64, 4);
+        var ultraTarget = Assert.Single(registry.Detect(new([viaCollection, ffc1Collection], [], [])));
+        Assert.Equal(ffc1Collection.Path, ((HidInterface)ultraTarget.Target.Endpoint).Path);
+
+        var ultraReply = new byte[64];
+        ultraReply[0] = 0xB4;
+        ultraReply[1] = 0x06;
+        ultraReply[20] = 0xE3;
+        var fallbackTransport = new FakeReceiverTransport((ffc1Collection.Path,
+        [
+            new(DiagnosticOperation.OpenHid),
+            new(DiagnosticOperation.OpenHid),
+            new(DiagnosticOperation.HidInput, Issue: ReadIssue.Timeout),
+            new(DiagnosticOperation.SetFeature, Pad("B306", 64), Issue: ReadIssue.IoError),
+            new(DiagnosticOperation.OpenHid),
+            new(DiagnosticOperation.HidOutput, Pad("B306", 64)),
+            new(DiagnosticOperation.HidInput, Convert.ToHexString(ultraReply))
+        ]));
+        var ultraReading = await registry.ReadAsync(ultraTarget, fallbackTransport, null, CancellationToken.None);
+        Assert.Equal(99, ultraReading.Percentage);
+        Assert.Equal(ChargingState.Charging, ultraReading.Charging);
+        Assert.Equal(LinkState.Online, ultraReading.Link);
+        fallbackTransport.AssertComplete();
+
+        // 5) 拒绝超界电量（低 7 位 > 100，无论是否置充电位）与仅 VIA 接口
+        Assert.Empty(registry.Detect(new([viaCollection], [], [])));
+        var badPct = new byte[64];
+        badPct[0] = 0xB4; badPct[1] = 0x06; badPct[20] = 0x65; // 101%
+        Assert.False(ExtendedPeripheralProtocol.TryDecodeKeychron(badPct, out _, out _));
+        badPct[20] = 0xE5; // 101% | charging
+        Assert.False(ExtendedPeripheralProtocol.TryDecodeKeychron(badPct, out _, out _));
+
+        // 6) 诊断报告脱敏并可离线回放（非电量字节 0xBB 被清除，充电与电量位保留）
+        var diagTransport = new FakeReceiverTransport((turboLink.Path,
+        [
+            new(DiagnosticOperation.OpenHid),
+            new(DiagnosticOperation.HidOutput, Pad("B306", 64)),
+            new(DiagnosticOperation.HidInput, Convert.ToHexString(replyDischarging))
+        ]));
+        string report = await DiagnosticReport.GenerateAsync(new([turboLink], [], []), diagTransport, CancellationToken.None);
+        diagTransport.AssertComplete();
+        Assert.Contains("Keychron TurboLink 8K", report);
+        Assert.DoesNotContain("000000BB", report, StringComparison.OrdinalIgnoreCase);
+
+        var (replayInventory, replayTransport, _) = FakeReceiverTransport.FromReport(report);
+        var replayTarget = Assert.Single(AdapterRegistry.CreateDefault().Detect(replayInventory));
+        var replayReading = await AdapterRegistry.CreateDefault().ReadAsync(replayTarget, replayTransport, null, CancellationToken.None);
+        Assert.Equal(78, replayReading.Percentage);
+        Assert.Equal(ChargingState.NotCharging, replayReading.Charging);
+        replayTransport.AssertComplete();
+    }
+
+    [Fact]
     public async Task NewBrandDiagnosticsAreSanitizedAndReplayable()
     {
         var nova7 = new HidInterface("ss-diag", "p-ss", 0x1038, 0x22A1, "Nova 7", 0xFFC0, 1, 65, 65, 0, 3);

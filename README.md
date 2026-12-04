@@ -101,7 +101,7 @@ Get-FileHash .\Jige-Setup-0.2.28-x64.exe -Algorithm SHA256
 | HyperX 极度未知 | Cloud II / II Core / Flight / Alpha / III / III S Wireless 无线耳机 | 按协议资料 |
 | 海盗船 Corsair | Void Elite / Void v2 / HS80 / Virtuoso SE / XT / Max 耳机，Dark Core / M75 / Sabre v2 Pro 鼠标，K65 PLUS 键盘 | 按协议资料 |
 | Pulsar · Hitscan · Glorious · Endgame Gear | Pulsar X2 V2 / V3 / CrazyLight，Hitscan Hyperlight，Glorious Model O Wireless，Endgame Gear XM2we | 按协议资料 |
-| Cougar · Redragon · Audeze · Keychron | Cougar Revenger Pro，Redragon M991，Audeze Maxwell 耳机，Keychron Ultra-Link 8K / M5 / Nape Pro | 按协议资料 |
+| Cougar · Redragon · Audeze · Keychron | Cougar Revenger Pro，Redragon M991，Audeze Maxwell 耳机，Keychron Ultra-Link 8K / TurboLink 8K / M5 / M6 8K / G6 HE 8K / Nape Pro | 按协议资料 |
 | ATK | F1 Ultimate、ATK ZERO、A9 Plus NK、A9 Pro Max 2.0 NK 及多款共用/同家族接收器 | 按协议资料 |
 | VXE · VGN · Scyrox | VXE R1 系列、MAD，VGN 蜻蜓 F1 / F2 Master / Y2 / Dragonfly 3 Master，Scyrox V8 / V6S / V8S / V12 系列等 | 按协议资料 |
 | Lamzu · WLmouse | Lamzu Maya X，WLmouse Beast X 系列 | 按协议资料 |
@@ -153,7 +153,7 @@ Get-FileHash .\Jige-Setup-0.2.28-x64.exe -Algorithm SHA256
 | HyperX 极度未知耳机 | Cloud II（HP / Kingston）、Cloud Flight、Cloud Alpha、Cloud III / II Core、Cloud III S Wireless（12 个 PID） | HeadsetControl / HyperHeadset / HaloBattery（MIT） | 仅按资料 |
 | Corsair 海盗船 | Void Elite / Void v2 / HS80 / Virtuoso SE / XT / Max 耳机，Dark Core / M75 / Sabre v2 Pro 鼠标，K65 PLUS 键盘（14 个 PID，严禁切软件模式） | HeadsetControl / ckb-next / OpenLinkHub / HaloBattery（MIT） | 仅按资料 |
 | Pulsar · Hitscan · Glorious · Endgame Gear · Cougar · Redragon | Pulsar X2 V2 / V3 / CrazyLight、Hitscan Hyperlight、Glorious Model O Wireless、Endgame Gear XM2we、Cougar Revenger Pro、Redragon M991 | HaloBattery（MIT）/ python-pulsar-mouse-tool / hitscan-battery / xm2we-linux | 仅按资料 |
-| DAREU · EWEADN · AJAZZ · AULA · Keychron · Audeze | DAREU A950、EWEADN S9 / H2、AJAZZ AJ179 V2 MAX / Pro、AULA F87 Pro V2C、Keychron Ultra-Link 8K / M5 / Nape Pro、Audeze Maxwell（单帧只读 `0CD6`） | MousePower（MIT）/ aj179-linux（MIT）/ HaloBattery（MIT）/ OpenMouse | 仅按资料 |
+| DAREU · EWEADN · AJAZZ · AULA · Keychron · Audeze | DAREU A950、EWEADN S9 / H2、AJAZZ AJ179 V2 MAX / Pro、AULA F87 Pro V2C、Keychron Ultra-Link 8K / TurboLink 8K / M5 / M6 8K / G6 HE 8K / Nape Pro、Audeze Maxwell（单帧只读 `0CD6`） | Keychron Launcher / deskshell（Apache-2.0）/ MousePower（MIT）/ aj179-linux（MIT）/ HaloBattery（MIT）/ OpenMouse | 仅按资料 |
 | 暂未启用路径（路径开关） | Compx-OUT 存在未核实回复分支的接收器（`3554:F524/F527/F5D5/FB43/FB44/F510/FB26/FB23`）、雷蛇 PA（`0555/0556/0557/0583/053A/0536`）、Barracuda X Macronix（`0552`）、V2 Pro 2020 充电线（`052E`）、ATK A9 Ultra（`373B:111A`）、游狼 Receiver RS（`33E4:3854`）、Fenrir Asym（`33E4:3517`）、ASTRO A50 X（`046D:0B0B`）、罗技 PRO X 3（`046D:0B45`）、Endgame Gear 4K 接收器（`3367:1970`） | 违背只读原则、协议冲突或尚缺接口特征，打开句柄前跳过 | 暂未启用 |
 
 更多说明（三级验证状态、暂未启用的原因）见 [设备支持清单](docs/devices.md)。
