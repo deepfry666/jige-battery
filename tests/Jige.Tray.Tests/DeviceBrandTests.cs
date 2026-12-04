@@ -78,6 +78,8 @@ public sealed class DeviceBrandTests
     [InlineData("mouse:rd1", "Redragon M991", DeviceConnection.UsbCable, null, nameof(DeviceBrand.Redragon))]
     [InlineData("ext:au1", "Audeze Maxwell", DeviceConnection.Receiver, null, nameof(DeviceBrand.Audeze))]
     [InlineData("ext:kc1", "Keychron Ultra-Link 8K", DeviceConnection.Receiver, null, nameof(DeviceBrand.Keychron))]
+    [InlineData("ext:kc2", "Keychron TurboLink 8K", DeviceConnection.Receiver, null, nameof(DeviceBrand.Keychron))]
+    [InlineData("ext:kc3", "Keychron G6 HE 8K", DeviceConnection.UsbCable, null, nameof(DeviceBrand.Keychron))]
     [InlineData("mouse:atk1", "ATK F1 Ultimate", DeviceConnection.Receiver, null, nameof(DeviceBrand.Atk))]
     [InlineData("mouse:vxe1", "VXE R1 系列", DeviceConnection.Receiver, null, nameof(DeviceBrand.Vxe))]
     [InlineData("mouse:mad1", "MAD 鼠标", DeviceConnection.Receiver, null, nameof(DeviceBrand.Vxe))]

@@ -106,8 +106,7 @@ public sealed class WindowsReceiverTransport : IReceiverTransport
             if (domesticMatched)
             {
                 int type = domesticRoute!.Feature ? 2 : 0;
-                ushort length = domesticRoute.Feature ? caps.FeatureLength : caps.InputLength;
-                declaredDomestic = DeclaresReportId(data, type, domesticRoute.ReportId, length);
+                declaredDomestic = DeclaresReportId(data, caps, type, domesticRoute.ReportId);
             }
 
             if (domesticRoute is not null && !includeUnknownHid && !includeReportIds)
@@ -130,19 +129,19 @@ public sealed class WindowsReceiverTransport : IReceiverTransport
                 (caps.UsagePage >= 0xFF00 || attributes.VendorId == 0x1532 && caps.FeatureLength == RazerFeatureProtocol.ReportLength ||
                  domesticRoute is not null))
             {
-                inputIds = ScanReportIds(data, 0, caps.InputLength);
-                outputIds = ScanReportIds(data, 1, caps.OutputLength);
-                featureIds = ScanReportIds(data, 2, caps.FeatureLength);
+                inputIds = ScanReportIds(data, caps, 0);
+                outputIds = ScanReportIds(data, caps, 1);
+                featureIds = ScanReportIds(data, caps, 2);
             }
             if (outputIds is null && HyperXHeadsetProtocol.IsCloud3SOutputCandidate(attributes.VendorId, attributes.ProductId,
                 caps.UsagePage, interfaceNumber, caps.OutputLength))
             {
                 // 多个同形集合时，普通轮询和完整诊断必须选中同一个 0C 命令集合。
-                outputIds = DeclaresReportId(data, 1, 0x0C, caps.OutputLength) ? "0C" : "";
+                outputIds = DeclaresReportId(data, caps, 1, 0x0C) ? "0C" : "";
             }
             if (featureIds is null && AsusHidProtocol.IsStrixGoFeatureCandidate(attributes.VendorId, attributes.ProductId, caps.FeatureLength))
             {
-                featureIds = DeclaresReportId(data, 2, AsusHidProtocol.HeadsetReportId, caps.FeatureLength) ? "FF" : "";
+                featureIds = DeclaresReportId(data, caps, 2, AsusHidProtocol.HeadsetReportId) ? "FF" : "";
             }
 
             if (domesticMatched)
@@ -182,15 +181,15 @@ public sealed class WindowsReceiverTransport : IReceiverTransport
             if (endpoint is { RequiredInputReportId: 0x05, RequiredOutputReportId: 0x05, RequiredFeatureReportId: null } &&
                 FinalmouseAdapter.Has0303Layout(endpoint))
             {
-                if (ScanReportIds(data, 0, caps.InputLength) != endpoint.InputReportIds ||
-                    ScanReportIds(data, 1, caps.OutputLength) != endpoint.OutputReportIds)
+                if (ScanReportIds(data, caps, 0) != endpoint.InputReportIds ||
+                    ScanReportIds(data, caps, 1) != endpoint.OutputReportIds)
                     throw new TransportException(ReadIssue.Disconnected, "ULX 报告布局已变更，请重新枚举");
             }
             else
             {
-                VerifyReportId(data, 0, endpoint.RequiredInputReportId, caps.InputLength, endpoint.InputReportIds);
-                VerifyReportId(data, 1, endpoint.RequiredOutputReportId, caps.OutputLength, endpoint.OutputReportIds);
-                VerifyReportId(data, 2, endpoint.RequiredFeatureReportId, caps.FeatureLength, endpoint.FeatureReportIds);
+                VerifyReportId(data, caps, 0, endpoint.RequiredInputReportId, endpoint.InputReportIds);
+                VerifyReportId(data, caps, 1, endpoint.RequiredOutputReportId, endpoint.OutputReportIds);
+                VerifyReportId(data, caps, 2, endpoint.RequiredFeatureReportId, endpoint.FeatureReportIds);
             }
             return caps;
         }
@@ -200,32 +199,69 @@ public sealed class WindowsReceiverTransport : IReceiverTransport
         }
     }
 
-    // 只操作同一份预解析描述符，所有编号共用一块缓冲区，不产生 USB 通信。
-    private static unsafe int InitializeReport(nint data, int type, byte id, byte[] buffer)
+    // 通过 HidP_GetButtonCaps / HidP_GetValueCaps 按方向读取声明的报告 ID，避免 Windows HidP_InitializeReportForID
+    // 在输入/输出报告 ID 不对称设备（如 Keychron FFC1: in=B4,B6 / out=B3,B5）上按 Output 查询误返回 Input ID。
+    private static unsafe (int Status, byte[] Ids, ushort Length) ReadDeclaredReportIds(
+        nint data, in Native.HidCaps caps, int type)
     {
-        fixed (byte* report = buffer)
-            return Native.InitializeReportForId(type, id, data, report, (uint)buffer.Length);
-    }
-
-    private static string? ScanReportIds(nint data, int type, ushort length)
-    {
+        var (length, buttonCount, valueCount) = type switch
+        {
+            0 => (caps.InputLength, caps.NumberInputButtonCaps, caps.NumberInputValueCaps),
+            1 => (caps.OutputLength, caps.NumberOutputButtonCaps, caps.NumberOutputValueCaps),
+            2 => (caps.FeatureLength, caps.NumberFeatureButtonCaps, caps.NumberFeatureValueCaps),
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
         if (length == 0)
-            return null;
-        var buffer = new byte[length];
-        return HidReportDescriptor.ListIds(id => InitializeReport(data, type, id, buffer));
+            return (HidReportDescriptor.Success, [], 0);
+
+        Span<bool> seen = stackalloc bool[256];
+        if (buttonCount > 0)
+        {
+            ushort count = buttonCount;
+            var buffer = new byte[checked(buttonCount * HidReportDescriptor.CapStructSize)];
+            int status;
+            fixed (byte* ptr = buffer)
+                status = Native.GetButtonCaps(type, ptr, ref count, data);
+            if (status == HidReportDescriptor.Success)
+                HidReportDescriptor.CollectReportIds(buffer, count, seen);
+            else if (status != HidReportDescriptor.UsageNotFound)
+                return (status, [], length);
+        }
+        if (valueCount > 0)
+        {
+            ushort count = valueCount;
+            var buffer = new byte[checked(valueCount * HidReportDescriptor.CapStructSize)];
+            int status;
+            fixed (byte* ptr = buffer)
+                status = Native.GetValueCaps(type, ptr, ref count, data);
+            if (status == HidReportDescriptor.Success)
+                HidReportDescriptor.CollectReportIds(buffer, count, seen);
+            else if (status != HidReportDescriptor.UsageNotFound)
+                return (status, [], length);
+        }
+        return (HidReportDescriptor.Success, HidReportDescriptor.ToSortedIds(seen), length);
     }
 
-    private static bool DeclaresReportId(nint data, int type, byte id, ushort length) =>
-        length > 0 && HidReportDescriptor.IsDeclared(type, id, InitializeReport(data, type, id, new byte[length]));
+    private static string? ScanReportIds(nint data, in Native.HidCaps caps, int type)
+    {
+        var (status, ids, length) = ReadDeclaredReportIds(data, caps, type);
+        return length == 0 ? null : HidReportDescriptor.FormatIds(status, ids);
+    }
 
-    private static void VerifyReportId(nint data, int type, byte? id, ushort length, string? enumeratedIds)
+    private static bool DeclaresReportId(nint data, in Native.HidCaps caps, int type, byte id)
+    {
+        var (status, ids, length) = ReadDeclaredReportIds(data, caps, type);
+        return length > 0 && HidReportDescriptor.IsDeclared(type, id, status, ids);
+    }
+
+    private static void VerifyReportId(nint data, in Native.HidCaps caps, int type, byte? id, string? enumeratedIds)
     {
         if (id is not byte required)
             return;
+        var (status, ids, length) = ReadDeclaredReportIds(data, caps, type);
         if (length == 0)
             throw new TransportException(ReadIssue.IoError, $"HID 描述符报告长度为 0（类型 {type}，ID {required:X2}）");
-        var buffer = new byte[length];
-        HidReportDescriptor.Require(type, required, enumeratedIds, candidate => InitializeReport(data, type, candidate, buffer));
+        HidReportDescriptor.Require(type, required, enumeratedIds, status, ids);
     }
 
     private static unsafe void ConfigureSerial(SafeFileHandle handle, int baudRate)

@@ -1,5 +1,10 @@
 # 更新记录
 
+## [0.2.29]
+
+- **适配 Keychron TurboLink 8K 与 G6 HE 8K 鼠标（#43）**：新增 Keychron TurboLink 8K 接收器（`3434:D05A`）、Keychron G6 HE 8K 有线模式（`3434:D09D`，兼容 `MI_01` / `MI_02`）与 Keychron M6 8K 有线模式（`3434:D049`）的 `FFC1:0001` 64B `B3/B4` 只读电量适配，显式排除 VIA `0xFF60` 通道；支持 `FFC1:0001` 纯 Output 与 Feature 失败/无回复回退 Output，并修复 `B4 06` 字节 `[20]` bit 7 充电状态位解析（解决充电中丢弃回复的问题）。当前标为「仅按资料」，欢迎反馈 Windows 实机读数。
+- **修复 Windows HID 输出报告 ID 枚举与校验（#43）**：将 Windows 端 HID 报告编号检测从 `HidP_InitializeReportForID` 切换为按方向读取 `HidP_GetButtonCaps` / `HidP_GetValueCaps`，彻底解决输入与输出报告 ID 不对称设备（如 Keychron `FFC1:0001` 的 `in=B4,B6 / out=B3,B5`）在 Windows 上误把 Output ID 识别成 Input ID 导致校验失败的问题。
+
 ## [0.2.28]
 
 - **设备图标升级为统一单色品牌图标（#41）**：主面板顶部卡片、设备列表、「管理设备」页、托盘悬停卡片、低电量/充满提醒与进游戏横幅统一改为依据各外设厂商官方标志重绘的单色矢量品牌图标（覆盖 36 个品牌及蓝牙/通用兜底）；罗技区分办公通用 `logi`、游戏线 `Logitech G` 与 `ASTRO`，Sony INZONE 使用官方 `SONY` 字标，华硕天选 TX 归入 `ASUS TUF` 翼盾；任务栏托盘与直读条继续保留鼠标/耳机/键盘形态图标以便远距离辨认。

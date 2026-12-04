@@ -22,7 +22,8 @@
 | [mouse-battery-tray](https://github.com/incconutwo/mouse-battery-tray)（MIT） | 核对 ATTACK SHARK 接收器与上报型号字节。 |
 | [mouse_tray](https://github.com/Fan4Metal/ATK_tray) | 核对 VXE 接收器 VID:PID 事实。 |
 | [atkctl](https://github.com/cobanov/atkctl)（MIT）、[openinzone](https://github.com/penguinwokrs/openinzone)（GPL-3.0） | 核对 ATK 和 INZONE 的报文格式。 |
-| 其余社区只读协议参考 | 参考 `python-pulsar-mouse-tool`、`pulsar-x3-python`、`hitscan-battery`、`okms/xm2we-linux`、`GloriousBatteryMonitor`、`rivalcfg`、`alloyctl`、`HyperHeadset`、`HyperXBatteryMonitor`、`ckb-next`、`OpenLinkHub`、`HS80_Control`、`keychron-battery-dkms` 的公开协议事实，C# 适配器全部独立净室编写。 |
+| [deskshell](https://github.com/kengzzzz/deskshell)（Apache-2.0） | 交叉核对 Keychron TurboLink 8K（`3434:D05A`）、G6 HE 8K（`3434:D09D`）、M6 8K（`3434:D049`）的 `FFC1:0001` 报告描述符与 `B3 06 → B4 06` 电量/充电字节事实。 |
+| 其余社区只读协议参考 | 参考 `python-pulsar-mouse-tool`、`pulsar-x3-python`、`hitscan-battery`、`okms/xm2we-linux`、`GloriousBatteryMonitor`、`rivalcfg`、`alloyctl`、`HyperHeadset`、`HyperXBatteryMonitor`、`ckb-next`、`OpenLinkHub`、`HS80_Control`、`keychron-battery-dkms` 及 Keychron 官方网页驱动（`launcher.keychron.com`）的公开协议事实，C# 适配器全部独立净室编写。 |
 
 协议命令与具体来源见[设备读取协议](protocols.md)。感谢提供设备报告、抓包和实机反馈的用户。
 

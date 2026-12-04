@@ -23,14 +23,14 @@ public sealed class KeychronProtocolTests
     private static AdapterRegistry Registry() => new(new ExtendedPeripheralsAdapter(null, TimeSpan.Zero));
 
     [Theory]
-    [InlineData(0x4D, 77, false)]
-    [InlineData(0x80 | 55, 55, true)]
-    [InlineData(0x80 | 100, 100, true)]
-    [InlineData(0x00, 0, false)]
-    public void DecodeSplitsLevelAndChargingBit(byte status, int level, bool charging)
+    [InlineData(0x4D, 77, ChargingState.NotCharging)]
+    [InlineData(0x80 | 55, 55, ChargingState.Charging)]
+    [InlineData(0x80 | 100, 100, ChargingState.Charging)]
+    [InlineData(0x00, 0, ChargingState.NotCharging)]
+    public void DecodeSplitsLevelAndChargingBit(byte status, int level, ChargingState charging)
     {
         var frame = Convert.FromHexString(Reply(status));
-        Assert.True(ExtendedPeripheralProtocol.TryDecodeKeychron(frame, out int decoded, out bool isCharging));
+        Assert.True(ExtendedPeripheralProtocol.TryDecodeKeychron(frame, out int decoded, out var isCharging));
         Assert.Equal(level, decoded);
         Assert.Equal(charging, isCharging);
     }
@@ -114,8 +114,8 @@ public sealed class KeychronProtocolTests
             new(DiagnosticOperation.HidInput, Issue: ReadIssue.Timeout),
             new(DiagnosticOperation.SetFeature, Pad("B306", 64), ReadIssue.IoError),
             new(DiagnosticOperation.OpenHid),
-            new(DiagnosticOperation.HidInput, Reply(0x80 | 61)),
-            new(DiagnosticOperation.HidOutput, Pad("B306", 64))
+            new(DiagnosticOperation.HidOutput, Pad("B306", 64)),
+            new(DiagnosticOperation.HidInput, Reply(0x80 | 61))
         ]));
 
         var reading = await registry.ReadAsync(target, transport, null, CancellationToken.None);
@@ -124,6 +124,7 @@ public sealed class KeychronProtocolTests
         var output = transport.OpenedHids[2];
         Assert.False(output.InputOnly);
         Assert.False(output.FeatureOnly);
+        Assert.Equal((byte)0xB4, output.RequiredInputReportId);
         Assert.Equal((byte)0xB3, output.RequiredOutputReportId);
         transport.AssertComplete();
     }
@@ -141,8 +142,8 @@ public sealed class KeychronProtocolTests
             new(DiagnosticOperation.HidInput, Issue: ReadIssue.Timeout),
             new(DiagnosticOperation.SetFeature, Pad("B306", 64)),
             new(DiagnosticOperation.OpenHid),
-            new(DiagnosticOperation.HidInput, Reply(73)),
-            new(DiagnosticOperation.HidOutput, Pad("B306", 64))
+            new(DiagnosticOperation.HidOutput, Pad("B306", 64)),
+            new(DiagnosticOperation.HidInput, Reply(73))
         ]));
 
         var reading = await registry.ReadAsync(target, transport, null, CancellationToken.None);
@@ -170,15 +171,5 @@ public sealed class KeychronProtocolTests
         Assert.Equal(1, transport.Writes);
         Assert.DoesNotContain(transport.OpenedHids, hid => hid.RequiredOutputReportId is not null);
         transport.AssertComplete();
-    }
-
-    [Fact]
-    public void OutputFallbackIsLimitedToBatteryCollectionWithOutputReports()
-    {
-        var battery = new HidInterface("r", "p", 0x3434, 0xD026, null, 0xFFC1, 0x0001, 64, 64, 64, 1);
-        Assert.True(ExtendedPeripheralProtocol.AllowsKeychronOutputFallback(battery));
-        Assert.False(ExtendedPeripheralProtocol.AllowsKeychronOutputFallback(battery with { OutputLength = 0 }));
-        Assert.False(ExtendedPeripheralProtocol.AllowsKeychronOutputFallback(battery with { UsagePage = 0xFF00 }));
-        Assert.False(ExtendedPeripheralProtocol.AllowsKeychronOutputFallback(battery with { Usage = 0x0002 }));
     }
 }
