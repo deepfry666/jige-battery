@@ -1,8 +1,8 @@
-# 几格（Jige Battery）v0.2.27 多平台社区推广帖文案包（草稿）
+# 几格（Jige Battery）v0.2.28 多平台社区推广帖文案包（草稿）
 
 > **使用说明与安全提醒**
 > - 本文档为**待人工审阅的发布草稿**，仅保存在当前分支，未向任何外部平台发布。
-> - 本轮推广核心目标：为 `v0.2.27` 招募第一批真实 Windows 用户，收集**实机确认反馈**与**脱敏 `diagnostics.txt` 诊断样本**，驱动 `v0.2.28` 将「仅按资料」设备升级为「已实机验证」并补充新外设适配。
+> - 本轮推广核心目标：为 `v0.2.28` 招募第一批真实 Windows 用户，收集**实机确认反馈**与**脱敏 `diagnostics.txt` 诊断样本**，驱动 `v0.2.29` 将「仅按资料」设备升级为「已实机验证」并补充新外设适配。
 > - 文中所有型号、架构、体积、协议、验证等级与链接均核对自 `README.md`、`docs/devices.md`、`CHANGELOG.md`、`PRIVACY.md`、`CONTRIBUTING.md` 与 `.github/ISSUE_TEMPLATE/device-report.yml`，**禁止在二次改写时夸大实机验证范围或虚构性能数据**。
 
 ---
@@ -11,11 +11,11 @@
 
 | 项目 | 准确信息 |
 | --- | --- |
-| 当前版本 | `v0.2.27`（下一阶段目标：`v0.2.28`） |
+| 当前版本 | `v0.2.28`（下一阶段目标：`v0.2.29`） |
 | 官网与在线演示 | `https://jige.imfourj.cn` |
 | 下载与安装指南 | `https://jige.imfourj.cn/download.html` |
-| 国内镜像直链 | `https://download.imfourj.cn/jige-battery/releases/v0.2.27/Jige-Setup-0.2.27-x64.exe` |
-| SHA-256 校验文件 | `https://download.imfourj.cn/jige-battery/releases/v0.2.27/SHA256SUMS.txt` |
+| 国内镜像直链 | `https://download.imfourj.cn/jige-battery/releases/v0.2.28/Jige-Setup-0.2.28-x64.exe` |
+| SHA-256 校验文件 | `https://download.imfourj.cn/jige-battery/releases/v0.2.28/SHA256SUMS.txt` |
 | GitHub 仓库 | `https://github.com/deepfry666/jige-battery` |
 | GitHub Release | `https://github.com/deepfry666/jige-battery/releases/latest` |
 | 设备支持清单 | `https://github.com/deepfry666/jige-battery/blob/main/docs/devices.md` |
@@ -44,7 +44,7 @@
 
 我自己平时鼠标、键盘、耳机混着不同品牌用：DPI、回报率和侧键调好之后，厂商驱动（Synapse、G HUB、INZONE Hub 之类）其实完全没必要常驻后台；可一旦关掉驱动，就不知道还剩多少电，经常打着游戏或者开着会鼠标突然没电。装两三套厂商驱动只为看个百分比，又觉得太重。
 
-于是用业余时间写了 **几格（Jige Battery）**，刚发到 `v0.2.27`，MIT 开源，拿出来分享一下，也顺便向 V 友征集一批真实设备的诊断样本，用来推进下一个版本的实机验证和适配。
+于是用业余时间写了 **几格（Jige Battery）**，刚发到 `v0.2.28`，MIT 开源，拿出来分享一下，也顺便向 V 友征集一批真实设备的诊断样本，用来推进下一个版本的实机验证和适配。
 
 - 官网 & 在线演示：https://jige.imfourj.cn
 - GitHub 仓库：https://github.com/deepfry666/jige-battery
@@ -158,14 +158,14 @@
 
 目前通过 2.4 GHz 接收器和 Windows 蓝牙，已经覆盖了市面上大部分常见无线外设品牌：
 - **国际主流**：雷蛇 Razer（72 个鼠标 PID + 15 个键盘 PID + BlackShark 耳机）、罗技 Logitech（Bolt / Unifying / LIGHTSPEED / 蓝牙及多款 G 系列耳机）、华硕 ROG / TUF（Falchion / Azoth / Harpe Ace / Gladius III / OMNI 接收器等）、赛睿 SteelSeries、HyperX 极度未知、海盗船 Corsair、Sony INZONE H9 一代、Finalmouse ULX、Audeze Maxwell、Keychron。
-- **国产与轻量化外设**：游狼 G-Wolves、ATK、VXE、VGN、Scyrox（最新 `v0.2.27` 刚加上新代 V6S / V8S / V12 系列）、Lamzu、WLmouse、Pulsar、Hitscan、迈从 MCHOSE、雷柏 Rapoo、达尔优、黑爵、前行者、狼蛛、ATTACK SHARK、Delux、英菲克、Incott 等。
+- **国产与轻量化外设**：游狼 G-Wolves、ATK、VXE、VGN、Scyrox（`v0.2.27` 起新增的新代 V6S / V8S / V12 系列）、Lamzu、WLmouse、Pulsar、Hitscan、迈从 MCHOSE、雷柏 Rapoo、达尔优、黑爵、前行者、狼蛛、ATTACK SHARK、Delux、英菲克、Incott 等。
 - **蓝牙外设**：只要 Windows 系统本身能读到电量的蓝牙鼠键耳机都能直接显示。
 
 > **说句实在话**：因为手头不可能把几十个牌子的外设都买齐，目前除了 **Sony INZONE H9 一代、游狼 HTX Ultra 8K、雷蛇 BlackShark V3 Pro、华硕 ROG 无线键盘**（以及日常在用的罗技 MX Keys S / MX Anywhere 3S）经过了实机验证之外，其余大部分型号都是根据开源社区和公开协议资料适配的，在软件里也会诚实标注验证状态。
 
 #### 三步上手
 
-1. **下载安装**：前往官网下载页 [https://jige.imfourj.cn/download.html](https://jige.imfourj.cn/download.html)（提供免代理的国内镜像直链，也可去 [GitHub Release](https://github.com/deepfry666/jige-battery/releases/latest) 下载 `v0.2.27`）。
+1. **下载安装**：前往官网下载页 [https://jige.imfourj.cn/download.html](https://jige.imfourj.cn/download.html)（提供免代理的国内镜像直链，也可去 [GitHub Release](https://github.com/deepfry666/jige-battery/releases/latest) 下载 `v0.2.28`）。
 2. **通过系统提示**：由于开源个人项目暂无代码签名证书，下载或首次运行时浏览器 / Windows SmartScreen 可能会提示「已保护你的电脑」，点击「更多信息 → 仍要运行」即可（下载页附了详细的图文步骤和 SHA-256 校验方法）。
 3. **关闭官方驱动体验**：彻底退出原来的厂商驱动（别忘了右下角托盘里的后台进程），动一下无线鼠标或打开耳机，几格就会自动把电量显示在任务栏上。
 
@@ -200,16 +200,16 @@
 
 1. **I built Jige Battery — a tiny (~5 MB), strictly read-only, open-source Windows taskbar battery monitor for 2.4 GHz & Bluetooth mice/keyboards/headsets (no vendor bloatware needed)**
 2. **Tired of keeping Synapse / G HUB / web drivers open just to check mouse battery? I made a ~5 MB read-only taskbar monitor (MIT open source, looking for hardware testers)**
-3. **[Open Source] Jige Battery v0.2.27 — read-only Windows taskbar battery monitor covering G-Wolves, Finalmouse ULX, Razer, Logitech, Lamzu, WLmouse, Pulsar, ATK/VXE/Scyrox & more**
+3. **[Open Source] Jige Battery v0.2.28 — read-only Windows taskbar battery monitor covering G-Wolves, Finalmouse ULX, Razer, Logitech, Lamzu, WLmouse, Pulsar, ATK/VXE/Scyrox & more**
 
 ### Post Body (Ready to Paste)
 
 If you rotate between multiple wireless mice (or mix brands across mouse, keyboard, and headset), checking battery levels on Windows is surprisingly annoying. You dial in your DPI, polling rate, and lift-off distance once, close Synapse / G HUB / vendor hubs to kill background bloat, and then you're flying blind until your mouse dies mid-match—or you have to keep opening web drivers just to see a percentage.
 
-I built **Jige Battery** (`v0.2.27`, MIT licensed) to fix this for myself and just shipped a major batch of peripheral protocol support. I'm sharing it here because I only own a handful of mice myself and would really appreciate real-world tests and diagnostic reports from folks running other models.
+I built **Jige Battery** (`v0.2.28`, MIT licensed) to fix this for myself and just shipped a major batch of peripheral protocol support. I'm sharing it here because I only own a handful of mice myself and would really appreciate real-world tests and diagnostic reports from folks running other models.
 
 - **GitHub & Source:** https://github.com/deepfry666/jige-battery
-- **Latest Release (v0.2.27):** https://github.com/deepfry666/jige-battery/releases/latest
+- **Latest Release (v0.2.28):** https://github.com/deepfry666/jige-battery/releases/latest
 - **Full Supported Device List & Verification Status:** https://github.com/deepfry666/jige-battery/blob/main/docs/devices.md
 - **Website & Interactive UI Demo (Chinese):** https://jige.imfourj.cn
 
@@ -227,7 +227,7 @@ I strictly separate **hardware-verified** devices from **protocol-implemented** 
 - **Hardware-Verified on Windows 11:** G-Wolves HTX Ultra 8K, Sony INZONE H9 (Gen 1), Razer BlackShark V3 Pro, ASUS ROG wireless keyboard (`0B05:1934`) — plus Logitech MX Keys S & MX Anywhere 3S in daily use.
 - **Same-Family Inferred:** G-Wolves Fenrir Pro 8K, HTM Plus, HSK Pro 2.0 8K (same XVI-NEW table/protocol).
 - **Implemented from Public Protocol Docs / Open-Source Specs (Seeking Real-World Verification!):**
-  - **Enthusiast / Lightweight Wireless Mice:** Finalmouse UltralightX (ULX + generic `361D` matching), 21 older G-Wolves `XVI-OLD` models, **Lamzu** Maya X (1K/8K), **WLmouse** Beast X series, **Pulsar** X2 V2 / V3 / CrazyLight, **Hitscan** Hyperlight, **Endgame Gear** XM2we, **Glorious** Model O Wireless, **Scyrox** V8 + newly added `395A` series (V6S / V8S / V12 in `v0.2.27`), **ATK** (F1 Ultimate, ZERO, A9 Plus NK, A9 Pro Max 2.0 NK + generic `373B`), **VXE** R1 / MAD, **VGN** Dragonfly F1 / F2 Master / Y2 / Dragonfly 3 Master, **MCHOSE** (A5 Pro Max, M7 Ultra, L7 Pro, A7 V2 Ultra, V3), **Rapoo** VT7 / VT9 Pro / V2, **Incott** 8K, **ATTACK SHARK**, **Delux**, **DAREU**, **AJAZZ**, **EWEADN**, **Keychron** Ultra-Link 8K / M5 / Nape Pro.
+  - **Enthusiast / Lightweight Wireless Mice:** Finalmouse UltralightX (ULX + generic `361D` matching), 21 older G-Wolves `XVI-OLD` models, **Lamzu** Maya X (1K/8K), **WLmouse** Beast X series, **Pulsar** X2 V2 / V3 / CrazyLight, **Hitscan** Hyperlight, **Endgame Gear** XM2we, **Glorious** Model O Wireless, **Scyrox** V8 + the `395A` series (V6S / V8S / V12, added in `v0.2.27`), **ATK** (F1 Ultimate, ZERO, A9 Plus NK, A9 Pro Max 2.0 NK + generic `373B`), **VXE** R1 / MAD, **VGN** Dragonfly F1 / F2 Master / Y2 / Dragonfly 3 Master, **MCHOSE** (A5 Pro Max, M7 Ultra, L7 Pro, A7 V2 Ultra, V3), **Rapoo** VT7 / VT9 Pro / V2, **Incott** 8K, **ATTACK SHARK**, **Delux**, **DAREU**, **AJAZZ**, **EWEADN**, **Keychron** Ultra-Link 8K / M5 / Nape Pro.
   - **Mainstream Gaming Brands:** **Razer** (72 mouse PIDs incl. Viper V2/V3/V4 Pro, DeathAdder V2/V3/V4 Pro, Basilisk, Orochi V2, HyperPolling dongle + 15 keyboards + BlackShark V2 Pro 2020 / V2 HyperSpeed / V3), **Logitech** (LIGHTSPEED, Bolt, Unifying, Nano, wired/BLE HID++, plus G533/G535/G733/G PRO X/G PRO X 2/ASTRO A50 Gen 5 headsets), **ASUS ROG / TUF** (33 mouse PIDs incl. Harpe Ace / Gladius III / Keris, OMNI dongle, Azoth/Falchion/Scope II 96 keyboards), **SteelSeries** (Aerox 3/5/9, Rival 3, Arctis/Nova headsets), **Corsair** (Sabre v2 Pro, M75, Dark Core, Void/HS80/Virtuoso, K65 PLUS), **HyperX** (Cloud II / Flight / Alpha / III / III S Wireless), **Audeze** Maxwell, plus any standard Windows Bluetooth battery device.
 
 #### Two Heads-Up Before You Try It
@@ -235,7 +235,7 @@ I strictly separate **hardware-verified** devices from **protocol-implemented** 
 1. **Panel & Installer UI is currently Simplified Chinese:** The taskbar strip itself is just clean icons + `%` numbers (e.g. `[mouse] 12%`), so day-to-day use is language-agnostic, while the flyout panel, settings, and installer are currently in Chinese. Full English instructions for setup and reporting devices are in [`CONTRIBUTING.md#english`](https://github.com/deepfry666/jige-battery/blob/main/CONTRIBUTING.md#english). If enough English-speaking users find this useful, adding an English UI toggle is high on my list.
 2. **Unsigned Installer (SmartScreen Warning):** I haven't purchased an EV/code-signing certificate for this free MIT hobby project yet, so Windows SmartScreen will show a warning on first run (*More info → Run anyway*). `SHA256SUMS.txt` is published with every release, builds are produced by GitHub Actions, and you can also build from source with `dotnet`.
 
-#### Want Your Mouse Verified or Added for `v0.2.28`?
+#### Want Your Mouse Verified or Added for `v0.2.29`?
 
 If you test it on your mouse—whether it **works out of the box** (so I can promote it to Hardware-Verified!) or **doesn't show up / reads wrong**—you can export a local sanitized diagnostic report in ~30 seconds:
 
@@ -267,10 +267,10 @@ Happy to answer any questions about the HID protocols, safety checks, or specifi
 
 Windows still doesn't give you a clean way to see battery levels for 2.4 GHz wireless peripherals on the taskbar without leaving heavy vendor suites (Synapse, G HUB, iCUE, INZONE Hub, Armoury Crate, etc.) running in the background.
 
-I built **Jige Battery** (`v0.2.27`, MIT licensed) to keep all of those closed while showing wireless mouse, keyboard, and headset battery levels right next to the Windows 10/11 system tray clock.
+I built **Jige Battery** (`v0.2.28`, MIT licensed) to keep all of those closed while showing wireless mouse, keyboard, and headset battery levels right next to the Windows 10/11 system tray clock.
 
 - **GitHub:** https://github.com/deepfry666/jige-battery
-- **Latest Release (`v0.2.27`):** https://github.com/deepfry666/jige-battery/releases/latest
+- **Latest Release (`v0.2.28`):** https://github.com/deepfry666/jige-battery/releases/latest
 - **Supported Devices:** https://github.com/deepfry666/jige-battery/blob/main/docs/devices.md
 
 #### Highlights
@@ -285,7 +285,7 @@ I built **Jige Battery** (`v0.2.27`, MIT licensed) to keep all of those closed w
 
 - **SmartScreen Warning:** The installer is currently unsigned (personal free project), so Windows SmartScreen will prompt on first run. `SHA256SUMS.txt` is included in every release, and all source code / GitHub Actions build workflows are public if you prefer building locally.
 - **UI Language:** The taskbar strip itself is just icons + percentages, while the flyout panel, settings, and installer are currently in Simplified Chinese (English setup & feedback guide is in [`CONTRIBUTING.md#english`](https://github.com/deepfry666/jige-battery/blob/main/CONTRIBUTING.md#english)). Happy to prioritize English UI localization if folks here want it!
-- **Hardware Verification Help Wanted:** Because I only have a few physical devices on hand (4 hardware-verified on Win11 + 2 Logitech MX daily drivers), most protocol adapters are implemented from open-source specs and marked accordingly. If you try it and want your device promoted to verified—or added in `v0.2.28`—you can export a locally scrubbed `diagnostics.txt` inside the app (opens in Notepad for your review first, zero auto-upload) and paste it into a [Device Report](https://github.com/deepfry666/jige-battery/issues/new?template=device-report.yml).
+- **Hardware Verification Help Wanted:** Because I only have a few physical devices on hand (4 hardware-verified on Win11 + 2 Logitech MX daily drivers), most protocol adapters are implemented from open-source specs and marked accordingly. If you try it and want your device promoted to verified—or added in `v0.2.29`—you can export a locally scrubbed `diagnostics.txt` inside the app (opens in Notepad for your review first, zero auto-upload) and paste it into a [Device Report](https://github.com/deepfry666/jige-battery/issues/new?template=device-report.yml).
 
 ---
 
@@ -297,10 +297,10 @@ I built **Jige Battery** (`v0.2.27`, MIT licensed) to keep all of those closed w
 
 #### Post Body (Ready to Paste)
 
-Hi everyone — I've been building **Jige Battery** (`v0.2.27`), a free, MIT-licensed Windows 10/11 utility that displays battery levels for 2.4 GHz wireless and Bluetooth mice, keyboards, and headsets directly on the taskbar so you don't need to keep heavy proprietary vendor suites running.
+Hi everyone — I've been building **Jige Battery** (`v0.2.28`), a free, MIT-licensed Windows 10/11 utility that displays battery levels for 2.4 GHz wireless and Bluetooth mice, keyboards, and headsets directly on the taskbar so you don't need to keep heavy proprietary vendor suites running.
 
 - **Repo:** https://github.com/deepfry666/jige-battery
-- **Release (`v0.2.27`):** https://github.com/deepfry666/jige-battery/releases/latest
+- **Release (`v0.2.28`):** https://github.com/deepfry666/jige-battery/releases/latest
 - **Protocol Docs & Credits:** [`docs/protocols.md`](https://github.com/deepfry666/jige-battery/blob/main/docs/protocols.md) · [`docs/credits.md`](https://github.com/deepfry666/jige-battery/blob/main/docs/credits.md)
 - **Privacy & Scrubbing Spec:** [`PRIVACY.md`](https://github.com/deepfry666/jige-battery/blob/main/PRIVACY.md)
 
@@ -316,7 +316,7 @@ Hi everyone — I've been building **Jige Battery** (`v0.2.27`), a free, MIT-lic
 
 - **UI Localization:** The taskbar strip is just icons + `%`, while the flyout panel and installer are currently Simplified Chinese only (with English documentation in `CONTRIBUTING.md#english`). PRs or feedback toward English UI localization are very welcome.
 - **Unsigned Installer:** Triggers Windows SmartScreen on first run; `SHA256SUMS.txt` and transparent GitHub Actions workflows are provided, or build straight from source.
-- **Hardware Verification Drive (`v0.2.28`):** Only 4 devices are currently marked Hardware-Verified on Win11 (+ 2 Logitech MX devices in daily use), while dozens of models across Razer, Logitech, ASUS ROG, SteelSeries, HyperX, Corsair, Finalmouse, G-Wolves, Lamzu, WLmouse, Pulsar, Scyrox, ATK/VXE/VGN, MCHOSE, Keychron, and Audeze are implemented from public docs. Real-world `diagnostics.txt` reports (even just confirming an existing device works!) are the #1 thing that helps right now: [Device Report Template](https://github.com/deepfry666/jige-battery/issues/new?template=device-report.yml).
+- **Hardware Verification Drive (`v0.2.29`):** Only 4 devices are currently marked Hardware-Verified on Win11 (+ 2 Logitech MX devices in daily use), while dozens of models across Razer, Logitech, ASUS ROG, SteelSeries, HyperX, Corsair, Finalmouse, G-Wolves, Lamzu, WLmouse, Pulsar, Scyrox, ATK/VXE/VGN, MCHOSE, Keychron, and Audeze are implemented from public docs. Real-world `diagnostics.txt` reports (even just confirming an existing device works!) are the #1 thing that helps right now: [Device Report Template](https://github.com/deepfry666/jige-battery/issues/new?template=device-report.yml).
 
 ### `r/windows` & `r/opensource` Community Notes & Pitfalls
 - **`r/windows` 规则检查（发帖前必看！）**：`r/windows` 对自我推广 / 软件展示有严格日期或频率限制（例如仅允许在特定日子或须遵循 `Self-Promotion` / `Software` 版规，且账号需有正常发帖记录）。发布前请打开 `r/windows` 侧边栏 Rules 确认当周允许发开源工具的时段和 Flair，避免被删帖或封禁。
@@ -345,12 +345,12 @@ Hi everyone — I've been building **Jige Battery** (`v0.2.27`), a free, MIT-lic
 
 ### 2. 发布前技术与链接自检
 
-- [ ] **打开官网实测**：访问 `https://jige.imfourj.cn` 和 `https://jige.imfourj.cn/download.html`，确认显示版本号为 `v0.2.27`，在线演示区交互无报错。
-- [ ] **国内镜像下载直链实测**：实际点击下载 `https://download.imfourj.cn/jige-battery/releases/v0.2.27/Jige-Setup-0.2.27-x64.exe` 与 `SHA256SUMS.txt`，确认 HTTP 200、下载速度正常、哈希值一致。
-- [ ] **GitHub Release 实测**：确认 `https://github.com/deepfry666/jige-battery/releases/latest` 指向 `v0.2.27`，包含安装包与 `SHA256SUMS.txt`。
-- [ ] **设备报告模板实测**：打开 `https://github.com/deepfry666/jige-battery/issues/new?template=device-report.yml`，确认表单正常渲染、说明无过时版本号（注：模板 placeholder 示例里写的是 `0.2.26` 或 `0.2.27 测试版`，不影响使用，后续顺手可更新）。
+- [ ] **打开官网实测**：访问 `https://jige.imfourj.cn` 和 `https://jige.imfourj.cn/download.html`，确认显示版本号为 `v0.2.28`，在线演示区交互无报错。
+- [ ] **国内镜像下载直链实测**：实际点击下载 `https://download.imfourj.cn/jige-battery/releases/v0.2.28/Jige-Setup-0.2.28-x64.exe` 与 `SHA256SUMS.txt`，确认 HTTP 200、下载速度正常、哈希值一致。
+- [ ] **GitHub Release 实测**：确认 `https://github.com/deepfry666/jige-battery/releases/latest` 指向 `v0.2.28`，包含安装包与 `SHA256SUMS.txt`。
+- [ ] **设备报告模板实测**：打开 `https://github.com/deepfry666/jige-battery/issues/new?template=device-report.yml`，确认表单正常渲染、说明无过时版本号。
 - [ ] **GitHub 仓库首页体检**：确认 README 顶部徽章、图片、`English Overview` 折叠块及 `docs/devices.md` 链接均无 404。
-- [ ] **准备接收 Issue 的响应节奏**：发帖后前 24 小时尽量高频看 GitHub Issues 和帖子评论，第一批愿意导出 `diagnostics.txt` 的热心用户若能在几小时内得到回复（哪怕只是确认收到、说明排进 `0.2.28`），口碑传播效果最好。
+- [ ] **准备接收 Issue 的响应节奏**：发帖后前 24 小时尽量高频看 GitHub Issues 和帖子评论，第一批愿意导出 `diagnostics.txt` 的热心用户若能在几小时内得到回复（哪怕只是确认收到、说明排进 `0.2.29`），口碑传播效果最好。
 
 ### 3. 建议发布节奏与时间窗口
 
@@ -369,14 +369,14 @@ Hi everyone — I've been building **Jige Battery** (`v0.2.27`), a free, MIT-lic
 #### 场景 A：用户说「我的 XX 鼠标没识别 / 电量不准」（引导导出 `diagnostics.txt`）
 
 **中文版（V2EX / 小众软件 / 少数派）：**
-> 感谢实测！这款目前在仓库里是「仅按资料」/ 尚未收录，麻烦帮我导一份脱敏诊断，基本就能定位并加进 `0.2.28`：
+> 感谢实测！这款目前在仓库里是「仅按资料」/ 尚未收录，麻烦帮我导一份脱敏诊断，基本就能定位并加进 `0.2.29`：
 > 1. 先在官方驱动里记一下当前电量和充电状态，然后**彻底退出官方驱动**（包括右下角托盘里的后台进程）；
 > 2. 动一下鼠标 / 确认设备处于唤醒连接状态；
 > 3. 在几格右键点「**诊断信息…**」，它会在本机生成 `diagnostics.txt` 并用记事本打开给你先看（序列号、用户名、电脑名和本地路径都已自动脱敏，不会自动上传）；
 > 4. 检查没问题后点面板底部的「**复制报告并去反馈**」，直接贴进 Issue 就行（不方便上 GitHub 的话，把脱敏后的文本发我或者贴在帖子里也行）。
 
 **English（Reddit）：**
-> Thanks for testing it! That model is currently either protocol-only or not yet in the catalog. If you have 30 seconds, a scrubbed diagnostic report will let me fix/add it for `v0.2.28`:
+> Thanks for testing it! That model is currently either protocol-only or not yet in the catalog. If you have 30 seconds, a scrubbed diagnostic report will let me fix/add it for `v0.2.29`:
 > 1. Note the current battery % in the official app/web driver, then **completely exit the vendor app** (including its tray process).
 > 2. Move the mouse / wake the device so the 2.4 GHz link is active.
 > 3. Right-click Jige's taskbar strip/tray icon → click **诊断信息…** (Diagnostics). It generates a local `diagnostics.txt` and opens it in Notepad so you can inspect it first—serials, device instance IDs, usernames, computer names, and paths are all scrubbed, and nothing is ever auto-uploaded.
@@ -385,10 +385,10 @@ Hi everyone — I've been building **Jige Battery** (`v0.2.27`), a free, MIT-lic
 #### 场景 B：用户说「测了 XX 型号，读数和官方一致，能用！」（引导留下实机升级依据）
 
 **中文版：**
-> 太好了，谢谢反馈！因为我对「已实机验证」比较较真，希望每台标成已验证的设备都有真实的 `diagnostics.txt` 回放样本留档（后续改协议回归测试也能用上）。如果你方便的话，顺手导一份脱敏后的 `diagnostics.txt` 贴到 [设备报告](https://github.com/deepfry666/jige-battery/issues/new?template=device-report.yml)，我就能把它正式升级成「已实机验证」写进 `0.2.28` 清单里！
+> 太好了，谢谢反馈！因为我对「已实机验证」比较较真，希望每台标成已验证的设备都有真实的 `diagnostics.txt` 回放样本留档（后续改协议回归测试也能用上）。如果你方便的话，顺手导一份脱敏后的 `diagnostics.txt` 贴到 [设备报告](https://github.com/deepfry666/jige-battery/issues/new?template=device-report.yml)，我就能把它正式升级成「已实机验证」写进 `0.2.29` 清单里！
 
 **English：**
-> Awesome to hear it works out of the box! I keep a strict rule of only promoting a model to "Hardware-Verified" once I have a real sanitized `diagnostics.txt` fixture for offline regression tests. If you don't mind dropping a quick [Device Report](https://github.com/deepfry666/jige-battery/issues/new?template=device-report.yml) with the scrubbed `diagnostics.txt`, I'll upgrade it to Verified in `v0.2.28`!
+> Awesome to hear it works out of the box! I keep a strict rule of only promoting a model to "Hardware-Verified" once I have a real sanitized `diagnostics.txt` fixture for offline regression tests. If you don't mind dropping a quick [Device Report](https://github.com/deepfry666/jige-battery/issues/new?template=device-report.yml) with the scrubbed `diagnostics.txt`, I'll upgrade it to Verified in `v0.2.29`!
 
 #### 场景 C：用户担心「Windows SmartScreen 蓝屏拦截 / 杀毒软件误报」
 
@@ -396,7 +396,7 @@ Hi everyone — I've been building **Jige Battery** (`v0.2.27`), a free, MIT-lic
 > 理解你的顾虑！目前弹 SmartScreen 是因为这是个人免费的开源项目，还没买每年几千块的代码签名证书，新发布且下载量小的 `.exe` 都会被 Microsoft Defender 标成「未知发布者」。
 > 你有几种更放心的验证方式：
 > 1. 仓库完全 MIT 开源，Release 安装包是由 GitHub Actions 公开工作流直接构建出来的，并附了 `SHA256SUMS.txt`；
-> 2. 下载后可以在 PowerShell 跑 `Get-FileHash .\Jige-Setup-0.2.27-x64.exe -Algorithm SHA256` 核对；
+> 2. 下载后可以在 PowerShell 跑 `Get-FileHash .\Jige-Setup-0.2.28-x64.exe -Algorithm SHA256` 核对；
 > 3. 如果你本机有 .NET 10 SDK，也可以直接 clone 源码自己 `dotnet build` 编译运行。
 
 **English：**

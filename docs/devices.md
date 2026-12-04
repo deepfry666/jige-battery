@@ -279,6 +279,8 @@ Razer 90B 全量对齐 OpenRazer（`razermouse_driver.c` / `razerkbd_driver.c`�
 | Keychron Ultra-Link 8K / TurboLink 8K / M5 / M6 8K / G6 HE 8K / Nape Pro | `3434:D028/D05A/D048/D049/D09D/D026` | Keychron `B3/B4`（`FFC1:0001` 64B Output/Feature → Input，含 bit7 充电位；排除 VIA `FF60`） | 仅按资料 | Keychron Launcher / deskshell（Apache-2.0）/ HaloBattery（MIT）/ keychron-battery-dkms |
 | Audeze Maxwell / Maxwell 2（无线/有线） | `3329:4B19/4B18/4B1A/4B1E/4B29/4B28` | Audeze `0CD6`（`FF13:0001` 单帧只读查询） | 仅按资料 | HeadsetControl / HaloBattery（MIT） |
 
+> **渴创 Keychron 键盘**：蓝牙连接时由 [Windows 蓝牙电量](protocols.md#windows-蓝牙电量属性) 显示。Q / K / V Max 等键盘经 2.4 GHz Keychron Link 接收器连接时，目前没有可核实的公开只读电量协议（Keychron QMK 固件的 raw HID 命令表里没有电量查询，社区 Windows 实测也未收到回复），按只读红线暂不适配。如果你有这类键盘，欢迎按 [抓包教程](capture-guide.md) 抓取 Keychron Launcher 显示电量时的 `.pcapng` 并提交设备报告。
+
 ---
 
 ## 四、已识别但暂未启用的路径（路径开关）
