@@ -48,7 +48,16 @@ internal static unsafe partial class Native
         public ushort OutputLength;
         public ushort FeatureLength;
         private fixed ushort reserved[17];
-        private fixed ushort counts[10];
+        public ushort NumberLinkCollectionNodes;
+        public ushort NumberInputButtonCaps;
+        public ushort NumberInputValueCaps;
+        public ushort NumberInputDataIndices;
+        public ushort NumberOutputButtonCaps;
+        public ushort NumberOutputValueCaps;
+        public ushort NumberOutputDataIndices;
+        public ushort NumberFeatureButtonCaps;
+        public ushort NumberFeatureValueCaps;
+        public ushort NumberFeatureDataIndices;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -156,8 +165,11 @@ internal static unsafe partial class Native
     [LibraryImport("hid.dll", EntryPoint = "HidP_GetCaps")]
     internal static partial int GetHidCaps(nint data, out HidCaps caps);
 
-    [LibraryImport("hid.dll", EntryPoint = "HidP_InitializeReportForID")]
-    internal static partial int InitializeReportForId(int reportType, byte id, nint data, byte* report, uint length);
+    [LibraryImport("hid.dll", EntryPoint = "HidP_GetButtonCaps")]
+    internal static partial int GetButtonCaps(int reportType, byte* caps, ref ushort length, nint data);
+
+    [LibraryImport("hid.dll", EntryPoint = "HidP_GetValueCaps")]
+    internal static partial int GetValueCaps(int reportType, byte* caps, ref ushort length, nint data);
 
     [LibraryImport("hid.dll", EntryPoint = "HidD_GetProductString", SetLastError = true)]
     internal static partial byte GetProductString(SafeFileHandle file, char* data, uint length);
