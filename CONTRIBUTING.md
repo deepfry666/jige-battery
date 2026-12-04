@@ -45,8 +45,8 @@
 如果你想提前体验最新修复或协助实机验证新适配的设备，可以从测试版通道下载滚动构建：
 
 - **下载地址**：前往 GitHub Releases 的固定预发布页面 [`prerelease-build`](https://github.com/deepfry666/jige-battery/releases/tag/prerelease-build)，下载最新的 `Jige-Setup-prerelease-x64.exe` 和 `SHA256SUMS.txt`（每次推送到 `main` 分支都会自动重建并替换旧文件）。
-- **关于自动更新**：几格内置的「检查更新」**只查看正式版**，不会推送测试版；如果你安装了测试版（例如 `0.2.29 测试版（abc1234）`），点击「检查更新」时也不会提示你降级回更低的正式版（如 `v0.2.28`）。
-- **反馈测试版问题**：打开几格的「设置」页底部或诊断报告开头，复制完整的版本号和 **7 位提交号**（例如 `0.2.29 测试版（abc1234）`），连同诊断报告一起写进 issue，方便定位到具体提交。
+- **关于自动更新**：几格内置的「检查更新」**只查看正式版**，不会推送测试版；如果你安装了测试版（例如 `0.2.30 测试版（abc1234）`），点击「检查更新」时也不会提示你降级回更低的正式版（如 `v0.2.29`）。
+- **反馈测试版问题**：打开几格的「设置」页底部或诊断报告开头，复制完整的版本号和 **7 位提交号**（例如 `0.2.30 测试版（abc1234）`），连同诊断报告一起写进 issue，方便定位到具体提交。
 
 ## 五、提交代码与新增协议规范
 
@@ -108,7 +108,7 @@ Serial numbers, Windows device instance IDs, usernames, computer names, COM port
 
 - Every push to `main` updates a single rolling pre-release at [`prerelease-build`](https://github.com/deepfry666/jige-battery/releases/tag/prerelease-build) (`Jige-Setup-prerelease-x64.exe` + `SHA256SUMS.txt`). Old assets are replaced automatically.
 - Jige's built-in "Check for Updates" only checks stable releases (`releases/latest`) and will never prompt beta users to downgrade to an older stable release.
-- When reporting an issue on a beta build, please include the displayed version and 7-character commit hash shown in Settings or at the top of `diagnostics.txt` (e.g. `0.2.29 测试版（abc1234）`).
+- When reporting an issue on a beta build, please include the displayed version and 7-character commit hash shown in Settings or at the top of `diagnostics.txt` (e.g. `0.2.30 测试版（abc1234）`).
 
 ### 5. Protocol & Code Contribution Rules
 
