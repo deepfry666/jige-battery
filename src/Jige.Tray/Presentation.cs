@@ -153,35 +153,35 @@ internal static class Presentation
 
     /// <summary>
     /// 叠加预计可用时间的状态文字。<paramref name="compact"/> 用于主面板列表行等窄位置。
-    /// 功能关闭或已断开时与 <see cref="Status(DeviceStatus, int)"/> 完全一致；充电中追加充满预计时间。
+    /// 功能关闭、数据不足或已断开时与 <see cref="Status(DeviceStatus, int)"/> 完全一致；充电中追加充满预计时间。
     /// </summary>
     public static string Status(DeviceStatus device, int threshold, RuntimeEstimate runtime, bool compact)
     {
         string plain = Status(device, threshold);
-        if (runtime.Kind == RuntimeKind.None)
+        if (runtime.Kind != RuntimeKind.Ready)
             return plain;
         if (runtime.Charging)
         {
-            if (runtime.Kind != RuntimeKind.Ready || !device.Fresh || Tone(device, threshold) != BatteryTone.Charging || device.IsFull)
+            if (!device.Fresh || Tone(device, threshold) != BatteryTone.Charging || device.IsFull)
                 return plain;
             string toFull = ChargeEstimator.Format(runtime.Hours);
             return compact ? toFull : $"{plain} · {toFull}";
         }
-        string? remaining = runtime.Kind == RuntimeKind.Ready ? RuntimeEstimator.Format(runtime.Hours) : null;
+        string remaining = RuntimeEstimator.Format(runtime.Hours);
         if (device.Fresh)
         {
             return Tone(device, threshold) switch
             {
-                BatteryTone.Charging when device.IsFull && remaining is not null =>
+                BatteryTone.Charging when device.IsFull =>
                     compact ? plain : $"已充满 · 满电预计可用{remaining}",
                 BatteryTone.Charging => plain,
-                BatteryTone.Low => remaining is null ? plain : $"电量低 · {remaining}",
-                BatteryTone.Warning => remaining is null ? plain : $"电量偏低 · {remaining}",
-                _ when compact => remaining is null ? "可用时间估算中" : $"预计可用{remaining}",
-                _ => $"{Connection(device.Device)} 已连接 · {(remaining is null ? "可用时间估算中" : $"预计可用{remaining}")}"
+                BatteryTone.Low => $"电量低 · {remaining}",
+                BatteryTone.Warning => $"电量偏低 · {remaining}",
+                _ when compact => $"预计可用{remaining}",
+                _ => $"{Connection(device.Device)} 已连接 · 预计可用{remaining}"
             };
         }
-        if (device.Link == LinkState.Asleep && !device.Device.UsesPassiveBatteryReports && remaining is not null)
+        if (device.Link == LinkState.Asleep && !device.Device.UsesPassiveBatteryReports)
             return compact ? $"休眠 · 预计{remaining}" : $"休眠 · 上次读数 · 预计可用{remaining}";
         return plain;
     }

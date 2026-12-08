@@ -54,7 +54,7 @@ public sealed class ChargeEstimateTests
         Feed(model, 20, 0);
         var estimating = model.Runtime(Status(model), T0);
         Assert.Equal(new RuntimeEstimate(RuntimeKind.Estimating, Charging: true), estimating);
-        Assert.Equal("充满时间估算中", HoverCardBuilder.RuntimeLine(Status(model), estimating));
+        Assert.Equal("", HoverCardBuilder.RuntimeLine(Status(model), estimating));
         Assert.Equal("充电中", Presentation.Status(Status(model), 15, estimating, compact: false));
 
         var (end, level) = Charge(model, 20, 30, 0);

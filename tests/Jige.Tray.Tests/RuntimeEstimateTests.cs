@@ -312,9 +312,12 @@ public sealed class RuntimeEstimateTests
         // 悬停列表行很窄：低电量只靠颜色表达，文字统一写剩余时间。
         Assert.Equal("可用约 36 小时", HoverCardBuilder.ListRowStatus(device, BatteryTone.Warning, runtime));
         Assert.Equal("电量偏低", HoverCardBuilder.ListRowStatus(device, BatteryTone.Warning, RuntimeEstimate.Estimating));
+        Assert.Equal("在线 · 2.4G", HoverCardBuilder.ListRowStatus(device, BatteryTone.Normal, RuntimeEstimate.Estimating));
         Assert.Equal(Presentation.Status(device, 15), Presentation.Status(device, 15, RuntimeEstimate.None, compact: true));
 
-        Assert.Equal("可用时间估算中", Presentation.Status(device, 15, RuntimeEstimate.Estimating, compact: true));
+        // 数据不足（Estimating）时先不显示剩余可用时长，保持普通连接状态。
+        Assert.Equal("2.4G 已连接", Presentation.Status(device, 15, RuntimeEstimate.Estimating, compact: true));
+        Assert.Equal("2.4G 已连接", Presentation.Status(device, 15, RuntimeEstimate.Estimating, compact: false));
         var low = device with { Last = device.Last! with { Percentage = 10 } };
         Assert.Equal("电量低 · 约 5 小时", Presentation.Status(low, 15, new(RuntimeKind.Ready, 5), compact: true));
     }
@@ -324,9 +327,14 @@ public sealed class RuntimeEstimateTests
     {
         var enabled = NewModel();
         Feed(enabled, Mouse, 80, 0);
-        var card = HoverCardBuilder.Build(enabled, Mouse.Id, T0);
-        Assert.Equal("预计可用时间估算中", card.RuntimeLine);
-        Assert.Equal(HoverCardContent.SingleHeight + HoverCardContent.RuntimeLineHeight, card.Height);
+        var estimating = HoverCardBuilder.Build(enabled, Mouse.Id, T0);
+        Assert.Equal("", estimating.RuntimeLine);
+        Assert.Equal(HoverCardContent.SingleHeight, estimating.Height);
+
+        double end = Discharge(enabled, Mouse, 80, 60, 0, .5);
+        var ready = HoverCardBuilder.Build(enabled, Mouse.Id, T0.AddHours(end));
+        Assert.Equal("预计可用约 30 小时", ready.RuntimeLine);
+        Assert.Equal(HoverCardContent.SingleHeight + HoverCardContent.RuntimeLineHeight, ready.Height);
 
         var disabled = NewModel(enabled: false);
         Feed(disabled, Mouse, 80, 0);
