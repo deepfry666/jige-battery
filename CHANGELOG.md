@@ -1,5 +1,10 @@
 # 更新记录
 
+## [0.2.30]
+
+- **适配 BeiYing / CompX 20B 无线键盘（含珂芝 `05AC:024F` 与 `3554:FA09`）（#45）**：在已有 MCHOSE K87（`41E4:2001`）基础上，新增 MCHOSE G98 Pro（`41E4:2004`）及跨品牌共享 2.4G 接收器 `3554:FA09`（MCHOSE G75 Pro / AULA F99 Pro / KZZI 珂芝 I75 / I98 / Z75 等 20B 固件）与 `05AC:024F`（KZZI 珂芝 K75 等 / MCHOSE K99 / K87 等 BeiYing 20B 固件）的只读电量适配。共享接收器默认以中性名「Compx 方案无线键盘」显示（可在面板内自定义改名），并严格校验 `MI_01`、`FF02:0002`（20B Report ID `0x13`）及 `05AC:024F` 伴随 `FF04:0002`（8B Report ID `0x06`），彻底隔离真苹果有线键盘、Lofree 17B 与 AULA `FF60` 33B；畸形回复触发安全门 ③ 持久化拦截。当前标为「仅按资料」，欢迎反馈 Windows 实机读数。
+- **修正 BeiYing 20B 查电帧校验与充电状态解析（#45）**：将 `MchoseKbProtocol` 查电帧修正为与 MCHOSE M HUB / HaloBattery 核对一致的 20 字节白名单帧 `13 4A 01 00×16 5E`（补齐尾字节累加校验 `0x5E`），收紧回包头与完整校验和核对，并按标志字节高 4 位解析充电状态（低 4 位满电标记不再误报充电）。
+
 ## [0.2.29]
 
 - **适配 Keychron TurboLink 8K 与 G6 HE 8K 鼠标（#43）**：新增 Keychron TurboLink 8K 接收器（`3434:D05A`）、Keychron G6 HE 8K 有线模式（`3434:D09D`，兼容 `MI_01` / `MI_02`）与 Keychron M6 8K 有线模式（`3434:D049`）的 `FFC1:0001` 64B `B3/B4` 只读电量适配，显式排除 VIA `0xFF60` 通道；支持 `FFC1:0001` 纯 Output 与 Feature 失败/无回复回退 Output，并修复 `B4 06` 字节 `[20]` bit 7 充电状态位解析（解决充电中丢弃回复的问题）。当前标为「仅按资料」，欢迎反馈 Windows 实机读数。
