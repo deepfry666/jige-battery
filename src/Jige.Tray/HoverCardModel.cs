@@ -271,22 +271,13 @@ internal static class HoverCardBuilder
         return string.Join(" · ", parts);
     }
 
-    /// <summary>单设备悬停卡片的预计可用时间行；功能关闭或不适用时为空，卡片保持原高度。</summary>
+    /// <summary>单设备悬停卡片的预计可用时间行；功能关闭、数据不足或不适用时为空，卡片保持原高度。</summary>
     internal static string RuntimeLine(DeviceStatus device, RuntimeEstimate runtime)
     {
-        if (runtime.Charging)
-        {
-            return runtime.Kind switch
-            {
-                RuntimeKind.Ready => $"预计{ChargeEstimator.Format(runtime.Hours)}",
-                RuntimeKind.Estimating => "充满时间估算中",
-                _ => ""
-            };
-        }
-        if (runtime.Kind == RuntimeKind.Estimating)
-            return "预计可用时间估算中";
         if (runtime.Kind != RuntimeKind.Ready)
             return "";
+        if (runtime.Charging)
+            return $"预计{ChargeEstimator.Format(runtime.Hours)}";
         string remaining = RuntimeEstimator.Format(runtime.Hours);
         if (device.IsFull)
             return $"满电预计可用{remaining}";
@@ -298,20 +289,16 @@ internal static class HoverCardBuilder
 
     internal static string ListRowStatus(DeviceStatus device, BatteryTone tone, RuntimeEstimate runtime)
     {
-        if (runtime is { Charging: true, Kind: RuntimeKind.Ready } && device.Fresh && device.IsCharging && !device.IsFull)
-            return ChargeEstimator.Format(runtime.Hours, compact: true);
-        if (runtime.Kind == RuntimeKind.None || device.Link == LinkState.Asleep ||
-            device.IsFull || device.IsCharging)
+        if (runtime.Kind != RuntimeKind.Ready)
+            return ListRowStatus(device, tone);
+        if (runtime.Charging)
+            return device.Fresh && device.IsCharging && !device.IsFull
+                ? ChargeEstimator.Format(runtime.Hours, compact: true)
+                : ListRowStatus(device, tone);
+        if (device.Link == LinkState.Asleep || device.IsFull || device.IsCharging)
             return ListRowStatus(device, tone);
         // 列表行只有约 106px：低电量靠红/橙色表达，文字统一写剩余时间，避免「电量偏低 · 约 18 小时」被截断。
-        if (runtime.Kind == RuntimeKind.Ready)
-            return $"可用{RuntimeEstimator.Format(runtime.Hours)}";
-        return tone switch
-        {
-            BatteryTone.Low => "电量低",
-            BatteryTone.Warning => "电量偏低",
-            _ => "可用时间估算中"
-        };
+        return $"可用{RuntimeEstimator.Format(runtime.Hours)}";
     }
 
     internal static string ListRowStatus(DeviceStatus device, BatteryTone tone)
