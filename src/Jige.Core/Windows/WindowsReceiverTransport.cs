@@ -125,7 +125,10 @@ public sealed class WindowsReceiverTransport : IReceiverTransport
                     InputLength: FinalmouseProtocol.ReportLength, OutputLength: FinalmouseProtocol.ReportLength };
             bool inspectScyrox = ExtendedPeripheralProtocol.NeedsReportIds(
                 attributes.VendorId, attributes.ProductId, caps.UsagePage, caps.InputLength, caps.OutputLength);
-            if (inspectUlx || inspectScyrox || includeReportIds &&
+            bool inspectMchoseKb = MchoseKbProtocol.NeedsReportIds(
+                attributes.VendorId, attributes.ProductId, caps.UsagePage, caps.Usage,
+                caps.InputLength, caps.OutputLength, caps.FeatureLength);
+            if (inspectUlx || inspectScyrox || inspectMchoseKb || includeReportIds &&
                 (caps.UsagePage >= 0xFF00 || attributes.VendorId == 0x1532 && caps.FeatureLength == RazerFeatureProtocol.ReportLength ||
                  domesticRoute is not null))
             {

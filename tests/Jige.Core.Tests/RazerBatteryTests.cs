@@ -330,7 +330,7 @@ public sealed class RazerBatteryTests
         replay.AssertComplete();
 
         Assert.Contains(readings, r => r.Device.Name == "ASUS ROG 无线键盘" && r.Percentage == 85 && r.Charging == ChargingState.Charging);
-        Assert.Contains(readings, r => r.Device.Name == "MCHOSE K87" && r.Percentage == 74 && r.Charging == ChargingState.Unknown);
+        Assert.Contains(readings, r => r.Device.Name == "MCHOSE K87" && r.Percentage == 74 && r.Charging == ChargingState.NotCharging);
     }
 
     [Fact]

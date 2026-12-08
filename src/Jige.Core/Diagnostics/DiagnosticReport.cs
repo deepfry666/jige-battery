@@ -177,7 +177,10 @@ public static class DiagnosticReport
                             DeviceKind.Headset => "ASUS ROG 耳机",
                             _ => "ASUS ROG / TUF 鼠标"
                         }
-                        : name;
+                        : adapter is MchoseKbAdapter && endpoint is HidInterface kb &&
+                            MchoseKbProtocol.Find(kb.VendorId, kb.ProductId) is { IsSharedReceiver: true }
+                            ? "BeiYing / CompX 20B 键盘"
+                            : name;
                 string genericTag = device.Target.Device.Source == AdaptationSource.Generic ? "（通用适配）" : "";
                 string verificationTag = $" 验证={DeviceCatalog.TierLabel(DeviceCatalog.GetVerification(device.Target.Device))}";
                 if (device.Target.ShortHid is { } shortHid && ids.TryGetValue(shortHid, out var shortId))

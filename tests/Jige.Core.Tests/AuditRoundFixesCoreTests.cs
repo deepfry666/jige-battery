@@ -49,6 +49,7 @@ public sealed class AuditRoundFixesCoreTests
     public void MchoseKbRejectsRequestEchoAndAllZeroReply()
     {
         byte[] echo = MchoseKbProtocol.EncodeBattery();
+        Assert.Equal("134A01000000000000000000000000000000005E", Convert.ToHexString(echo));
         Assert.False(MchoseKbProtocol.TryDecodeBattery(echo, out _));
 
         byte[] zeroPayload = new byte[20];
@@ -59,10 +60,14 @@ public sealed class AuditRoundFixesCoreTests
         byte[] valid = new byte[20];
         valid[0] = MchoseKbProtocol.ReportId;
         valid[1] = MchoseKbProtocol.Command;
+        valid[2] = 0x01;
+        valid[4] = 0x02;
         valid[5] = 78;
+        valid[6] = 0x00;
         valid[19] = MchoseKbProtocol.Checksum(valid.AsSpan(0, 19));
-        Assert.True(MchoseKbProtocol.TryDecodeBattery(valid, out int level));
+        Assert.True(MchoseKbProtocol.TryDecodeBattery(valid, out int level, out var charging));
         Assert.Equal(78, level);
+        Assert.Equal(ChargingState.NotCharging, charging);
     }
 
     [Fact]

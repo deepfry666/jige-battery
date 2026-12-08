@@ -69,7 +69,7 @@ public sealed class AdapterRegistry
         vid == 0x1532 && (RazerFeatureProtocol.Find(pid) is not null ||
             pid is 0x0565 or 0x057A or 0x0577 or RazerHeadsetProtocol.BlackShark2020Pid) ||
         vid == AsusHidProtocol.VendorId && AsusHidProtocol.IsKnownPid(pid) ||
-        vid == MchoseKbProtocol.VendorId && pid == MchoseKbProtocol.K87ReceiverPid ||
+        MchoseKbProtocol.Find(vid, pid) is not null ||
         MchoseMouseAdapter.Find(vid, pid) is not null || DomesticMouseStatus.Find(vid, pid) is not null ||
         vid == SteelSeriesProtocol.VendorId && SteelSeriesProtocol.Find(pid) is not null ||
         HyperXHeadsetProtocol.Find(vid, pid) is not null ||

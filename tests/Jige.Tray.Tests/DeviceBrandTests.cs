@@ -88,6 +88,8 @@ public sealed class DeviceBrandTests
     [InlineData("mouse:lm1", "Lamzu Maya X 8K", DeviceConnection.Receiver, null, nameof(DeviceBrand.Lamzu))]
     [InlineData("mouse:wl1", "WLmouse Beast X Max", DeviceConnection.Receiver, null, nameof(DeviceBrand.WLmouse))]
     [InlineData("mchose-kb:k87", "MCHOSE K87", DeviceConnection.Receiver, null, nameof(DeviceBrand.Mchose))]
+    [InlineData("mchose-kb:g98pro", "MCHOSE G98 Pro", DeviceConnection.Receiver, null, nameof(DeviceBrand.Mchose))]
+    [InlineData("beiying-kb:shared", "Compx 方案无线键盘", DeviceConnection.Receiver, "2.4G 无线接收器", nameof(DeviceBrand.Unknown))]
     [InlineData("split-compx:dr1", "DAREU A950", DeviceConnection.Receiver, null, nameof(DeviceBrand.Dareu))]
     [InlineData("ext:aj1", "AJAZZ AJ179 V2 MAX", DeviceConnection.Receiver, null, nameof(DeviceBrand.Ajazz))]
     [InlineData("ext:ew1", "EWEADN S9", DeviceConnection.Receiver, null, nameof(DeviceBrand.Eweadn))]

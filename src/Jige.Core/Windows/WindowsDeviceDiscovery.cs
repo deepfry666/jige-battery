@@ -62,6 +62,13 @@ public static partial class WindowsDeviceDiscovery
                 if (route is null || route.InterfaceNumber is byte required && mi != required)
                     return;
             }
+            // 05AC:024F 共享 Apple 键盘 VID/PID，日常轮询仅检视 BeiYing 2.4G 接收器所在的 MI_01，不触碰真苹果键盘 MI_00。
+            if (!includeUnknownHid && vid == MchoseKbProtocol.SharedAppleVendorId && pid == MchoseKbProtocol.SharedAppleKeyboardPid)
+            {
+                var mi = ReadHexTag(path, "MI_", 2) ?? ReadHexTag(nodeId, "MI_", 2);
+                if (mi != MchoseKbProtocol.ControlInterfaceNumber)
+                    return;
+            }
             bool known = inspectHid is null || inspectHid(vid, pid);
             if ((known || includeUnknownHid) &&
                 InspectHid(set, node, path, nodeId, vid, pid, known, includeUnknownHid, includeReportIds, token) is { } endpoint)

@@ -105,7 +105,7 @@ Get-FileHash .\Jige-Setup-0.2.29-x64.exe -Algorithm SHA256
 | ATK | F1 Ultimate、ATK ZERO、A9 Plus NK、A9 Pro Max 2.0 NK 及多款共用/同家族接收器 | 按协议资料 |
 | VXE · VGN · Scyrox | VXE R1 系列、MAD，VGN 蜻蜓 F1 / F2 Master / Y2 / Dragonfly 3 Master，Scyrox V8 / V6S / V8S / V12 系列等 | 按协议资料 |
 | Lamzu · WLmouse | Lamzu Maya X，WLmouse Beast X 系列 | 按协议资料 |
-| 迈从 MCHOSE | A5 Pro Max 初代、M7 Ultra、L7 Pro、A7 V2 Ultra、V3 鼠标，K87 键盘 | 按协议资料 |
+| 迈从 MCHOSE · 珂芝 KZZI（BeiYing / CompX 20B 键盘） | A5 Pro Max 初代、M7 Ultra、L7 Pro、A7 V2 Ultra、V3 鼠标；K87 / G98 Pro 键盘，以及 `3554:FA09` / `05AC:024F` BeiYing 20B 共享 2.4G 键盘接收器（含 KZZI 珂芝 K75 等、MCHOSE G75 Pro / K99、AULA F99 Pro） | 按协议资料 |
 | 达尔优 · 黑爵 · 前行者 · 狼蛛 | DAREU A950，AJAZZ AJ179 V2 MAX / Pro，EWEADN S9 / H2，AULA F87 Pro V2C 键盘 | 按协议资料 |
 | ATTACK SHARK · Delux · 英菲克 | ATTACK SHARK 鼠标、Delux 鼠标、Inphic IN9 Pro | 按协议资料 |
 | 雷柏 Rapoo · Incott | VT7、VT9 Pro、VT9 Pro V2，Incott 8K 鼠标 | 按协议资料 |
@@ -148,7 +148,7 @@ Get-FileHash .\Jige-Setup-0.2.29-x64.exe -Algorithm SHA256
 | [Razer 90B](docs/protocols.md#razer-90b-feature) | 72 个鼠标 PID、15 个键盘 PID（对齐 OpenRazer，含无线接收器、HyperPolling 接收器与 USB-C 有线充电模式；协议忙或被其他软件临时占用时自动重试最多 3 次） | 多方开源实现一致 / 单一来源，按型号 | 仅按资料 |
 | [Razer BlackShark 纯只读耳机](docs/protocols.md#razer-pa-与-blackshark-64b) | BlackShark V2 Pro (2020) `1532:0528`（`FF00:0001` 64B Feature）、BlackShark V2 HyperSpeed `1532:0565`（MI_03）、BlackShark V3 `1532:057A`（MI_05） | 多方开源实现一致 / 单一来源 | 仅按资料 |
 | ASUS ROG / TUF 无线外设（其他型号） | Falchion / Azoth / Scope II 96 键盘（`12 01`），Gladius III / Harpe Ace / II Ace / Keris / Chakram 等 33 个鼠标 PID（`12 07`），OMNI 接收器 `0B05:1ACE`，ROG Strix Go 2.4 `0B05:18D6/18D7` | G-Helper / HaloBattery（MIT） | 仅按资料 |
-| MCHOSE 迈从键盘与 V3 鼠标 | MCHOSE K87 2.4G 接收器 `41E4:2001`（20B `13 4A`）；MCHOSE V3 共享接收器 `3837:1014/1016/1018`（64B `4D`） | HaloBattery（MIT）/ OpenMouse | 仅按资料 |
+| MCHOSE / KZZI（BeiYing / CompX 20B 键盘）与 MCHOSE V3 鼠标 | MCHOSE K87 `41E4:2001`、G98 Pro `41E4:2004`，以及共享 BeiYing 20B 键盘接收器 `3554:FA09`、`05AC:024F`（仅匹配 `MI_01 / FF02:0002` 20B `RID 13`，其中 `05AC:024F` 另要求伴随 `FF04:0002` 8B `RID 06`）；MCHOSE V3 共享接收器 `3837:1014/1016/1018`（64B `4D`） | MCHOSE M HUB / KZZI `drive.kzzi.com` / HaloBattery（MIT）/ `halobattery-mchose-zh`（MIT）/ OpenMouse | 仅按资料 |
 | SteelSeries 赛睿 | Arctis Nova 7 / 5 / 3P / 3X / Pro、Arctis 1 / 7 / 7+ / 9 / Pro、GameBuds（36 个耳机 PID），Aerox 3/5/9、Rival 3（9 个鼠标 PID） | HeadsetControl / rivalcfg / alloyctl / HaloBattery（MIT） | 仅按资料 |
 | HyperX 极度未知耳机 | Cloud II（HP / Kingston）、Cloud Flight、Cloud Alpha、Cloud III / II Core、Cloud III S Wireless（12 个 PID） | HeadsetControl / HyperHeadset / HaloBattery（MIT） | 仅按资料 |
 | Corsair 海盗船 | Void Elite / Void v2 / HS80 / Virtuoso SE / XT / Max 耳机，Dark Core / M75 / Sabre v2 Pro 鼠标，K65 PLUS 键盘（14 个 PID，严禁切软件模式） | HeadsetControl / ckb-next / OpenLinkHub / HaloBattery（MIT） | 仅按资料 |
