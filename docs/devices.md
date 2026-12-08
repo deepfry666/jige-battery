@@ -226,7 +226,10 @@ Razer 90B 全量对齐 OpenRazer（`razermouse_driver.c` / `razerkbd_driver.c`�
 | ASUS ROG / TUF 无线鼠标（Gladius III、Chakram / X、Harpe Ace / II Ace、Keris / Aimpoint、Spatha X、Pugio II、Strix Impact II、TUF M4 / Mini、TX 系列，共 33 个 PID） | `0B05:1A72/1A70`、`1B0C/1B0A`、`197F/197D`、`1A1A/1A18`、`1A94/1A92`、`1A68/1A66`、`1979/1977`、`19F4`、`1A8D`、`1AF5/1AF3`、`1C5A`、`1C57/1C56`、`1AD0/1C69`、`18E5/18E3`、`1960/195E`、`1A59/1A57`、`1908/1906`、`1949/1947` | ASUS ROG 65B（`12 07`）/ SPEEDNOVA 64B（RID `03`） | 仅按资料 | G-Helper / HaloBattery（MIT） |
 | ASUS ROG OMNI 接收器（支持已配对的 Harpe Ace / Keris II / Impact III 鼠标与 Azoth / Scope II 96 / Falchion RX 键盘） | `0B05:1ACE` | ASUS ROG OMNI（`MI_02` `FF02`/`FF01`/`FF00`） | 仅按资料 | G-Helper / HaloBattery（MIT） |
 | ASUS ROG Strix Go 2.4 无线耳机 | `0B05:18D6`（无线）、`0B05:18D7`（有线） | ASUS Strix Go Feature `FF` | 仅按资料 | G-Helper / HaloBattery（MIT） |
-| MCHOSE K87（2.4G 接收器） | `41E4:2001` | MCHOSE 20B（`FF02:0002` 命令 `13 4A`） | 仅按资料 | HaloBattery `mchose_kb.py`（MIT） |
+| MCHOSE K87（2.4G 接收器） | `41E4:2001` | BeiYing / CompX 20B（`MI_01 / FF02:0002` 命令 `13 4A`） | 仅按资料 | MCHOSE M HUB / HaloBattery `mchose_kb.py`（MIT） |
+| MCHOSE G98 Pro（2.4G 接收器） | `41E4:2004` | BeiYing / CompX 20B（`MI_01 / FF02:0002` 命令 `13 4A`） | 仅按资料 | MCHOSE M HUB / HaloBattery `mchose_kb.py`（MIT，#378） |
+| Compx 方案无线键盘（共享 2.4G 接收器，覆盖 MCHOSE G75 Pro、AULA F99 Pro、KZZI 珂芝 I75 / I98 / Z75 等 20B 固件） | `3554:FA09` | BeiYing / CompX 20B（仅匹配 `MI_01 / FF02:0002` 20B `RID 13`，与 17B 固件隔离） | 仅按资料 | MCHOSE M HUB / KZZI `drive.kzzi.com` / HaloBattery（MIT，#612/#636）/ `halobattery-mchose-zh`（MIT） |
+| Compx 方案无线键盘（共享 2.4G 接收器，覆盖 KZZI 珂芝 K75 等、MCHOSE K99 / K87 等 BeiYing 20B 固件） | `05AC:024F` | BeiYing / CompX 20B（须同时匹配 `MI_01 / FF02:0002` 20B `RID 13` 与伴随 `FF04:0002` 8B `RID 06`，与真苹果有线键盘、Lofree 17B 及 AULA `FF60` 隔离） | 仅按资料 | MCHOSE M HUB / KZZI `drive.kzzi.com` / HaloBattery（MIT） |
 
 ### SteelSeries 赛睿（耳机与鼠标）
 

@@ -640,13 +640,10 @@ public static partial class DiagnosticPrivacy
 
     private static void CopyMchoseKb(ReadOnlySpan<byte> raw, Span<byte> result)
     {
-        if (!MchoseKbProtocol.TryDecodeBattery(raw, out _))
+        if (!MchoseKbProtocol.TryDecodeBattery(raw, out _, out _))
             return;
-        result[0] = raw[0];
-        result[1] = raw[1];
-        result[5] = raw[5];
-        if (raw[5] == 0)
-            result[6] = raw[6];
+        // 仅保留协议头、电量百分比与充电标志字节（[0..6]），其余载荷清零后重算累加校验。
+        raw[..7].CopyTo(result);
         result[19] = MchoseKbProtocol.Checksum(result[..19]);
     }
 
@@ -747,9 +744,9 @@ public static partial class DiagnosticPrivacy
                     $"AsusKb len=65 rid={raw[0]:X2} b1={raw[1]:X2} b2={raw[2]:X2} b6={raw[6]:X2} b9={raw[9]:X2} b11={raw[11]:X2}");
             case MchoseKbAdapter when raw.Length == MchoseKbProtocol.ReportLength:
             {
-                bool cksum = raw[19] == 0 || MchoseKbProtocol.Checksum(raw[..19]) == raw[19];
+                bool cksum = MchoseKbProtocol.Checksum(raw[..19]) == raw[19];
                 return FormattableString.Invariant(
-                    $"MchoseKb len=20 rid={raw[0]:X2} cmd={raw[1]:X2} b2={raw[2]:X2} b5={raw[5]:X2} cksum={(cksum ? "OK" : "FAIL")}");
+                    $"MchoseKb len=20 rid={raw[0]:X2} cmd={raw[1]:X2} b2={raw[2]:X2} b3={raw[3]:X2} b4={raw[4]:X2} b5={raw[5]:X2} b6={raw[6]:X2} cksum={(cksum ? "OK" : "FAIL")}");
             }
             case ExtendedPeripheralsAdapter when raw.Length == ExtendedPeripheralProtocol.ScyroxReportLength &&
                 ExtendedPeripheralProtocol.Find(hid.VendorId, hid.ProductId) is { Protocol: ExtendedProtocolKind.Scyrox2E }:

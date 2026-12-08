@@ -279,9 +279,10 @@ public static class DeviceCatalog
             model.Pid == 0x1934 ? "Windows 11 实机诊断验证（2026-11-20）/ G-Helper" : "G-Helper / HaloBattery（MIT）",
             model.Pid == 0x1934 ? "Windows 11 实机读到 100%（2026-11-20）" : null)),
 
-        // === 仅按资料：MCHOSE 迈从无线键盘（FF02:0002 20B 命令 13 4A） ===
-        new(MchoseKbProtocol.VendorId, MchoseKbProtocol.K87ReceiverPid, "MCHOSE K87", "MCHOSE 20B", DeviceKind.Keyboard,
-            VerificationTier.DocsOnly, "mchose-kb:", "HaloBattery mchose_kb.py（MIT）"),
+        // === 仅按资料：BeiYing / CompX 20B 无线键盘（FF02:0002 20B 命令 13 4A，含 MCHOSE K87/G98 Pro 与 3554:FA09 / 05AC:024F 共享接收器） ===
+        .. MchoseKbProtocol.AllModels.Select(model => new DeviceCatalogEntry(
+            model.VendorId, model.ProductId, model.Name, "BeiYing / CompX 20B", DeviceKind.Keyboard,
+            VerificationTier.DocsOnly, model.AdapterPrefix, model.Source)),
 
         // === 仅按资料：ASUS ROG / TUF 无线鼠标、OMNI 接收器与 ROG Strix Go 2.4 耳机 ===
         .. AsusHidProtocol.AllMice.Select(model => new DeviceCatalogEntry(
