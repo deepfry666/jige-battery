@@ -141,6 +141,8 @@
 | 罗技鼠标、键盘线缆 | 同 PID 的 `FF00:0001` / `FF00:0002` | HID++ 直连 | 仅按资料 | HaloBattery |
 | 罗技蓝牙鼠标、键盘 | `046D` 蓝牙 HID，`FF43:0202` | HID++ over BLE | 仅按资料 | Linux HID++、公开协议 |
 | 任意品牌蓝牙外设 | Windows 提供电量属性 | Windows 本机属性 | 仅按资料 | BatteryHub / Windows SetupAPI |
+| 任意品牌蓝牙鼠标、键盘 | 蓝牙 HID 描述符声明 `0x06:0x20` 或 `0x85:0x65` | 蓝牙 HID 标准电量字段 | 仅按资料 | BatteryHub / Linux hid-input |
+| 任意品牌 BLE 外设 | 公开 Battery Service `0x180F` / `0x2A19`，且 Windows 显示已连接 | BLE 电量服务 | 仅按资料 | WattsLeft / BattTray / BatteryHub |
 | Logitech G533 / G535 / G633 / G635 / G933 / G935 | `046D:0A66/0AC4/0A5C/0A89/0A5B/0A87` | HID++ 耳机 | 仅按资料 | HaloBattery / HeadsetControl |
 | Logitech G733 / G PRO / G PRO X / G PRO X 2（HID++ 变体） | `046D:0AB5/0AFE/0B1F/0AA7/0AAA/0ABA/0AFB/0AFC` | HID++ 耳机 | 仅按资料 | HaloBattery / HeadsetControl |
 | Logitech G PRO X 2 LIGHTSPEED | `046D:0AF7` | Logitech Centurion | 仅按资料 | HeadsetControl / HaloBattery（MIT） |

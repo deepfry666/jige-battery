@@ -164,6 +164,61 @@ public sealed class WindowsReceiverTransport : IReceiverTransport
         }
     }
 
+    /// <summary>
+    /// 在已打开的零访问元数据句柄上查找标准电量字段并定位其位置。只读预解析描述符和本机内存缓冲区，不向设备发送任何报告。
+    /// 优先 Feature 报告，其次 Input 报告。
+    /// </summary>
+    internal static unsafe StandardHidBatteryField? ProbeStandardBattery(SafeFileHandle handle)
+    {
+        if (Native.GetPreparsedData(handle, out var data) == 0)
+            return null;
+        try
+        {
+            if (Native.GetHidCaps(data, out var caps) != HidReportDescriptor.Success ||
+                StandardHidBattery.IsExcludedTopLevel(caps.UsagePage))
+                return null;
+            foreach (var (type, report, count, length) in new[]
+            {
+                (2, StandardBatteryReport.Feature, caps.NumberFeatureValueCaps, caps.FeatureLength),
+                (0, StandardBatteryReport.Input, caps.NumberInputValueCaps, caps.InputLength)
+            })
+            {
+                if (count == 0 || length < 2)
+                    continue;
+                ushort available = count;
+                var buffer = new byte[checked(count * HidReportDescriptor.CapStructSize)];
+                int status;
+                fixed (byte* ptr = buffer)
+                    status = Native.GetValueCaps(type, ptr, ref available, data);
+                if (status != HidReportDescriptor.Success ||
+                    HidReportDescriptor.FindBatteryCap(buffer, available) is not { } cap)
+                    continue;
+
+                var zero = new byte[length];
+                var ones = new byte[length];
+                uint all = cap.BitSize == 32 ? uint.MaxValue : (1u << cap.BitSize) - 1;
+                fixed (byte* z = zero)
+                fixed (byte* o = ones)
+                {
+                    if (Native.InitializeReportForId(type, cap.ReportId, data, z, length) != HidReportDescriptor.Success ||
+                        Native.InitializeReportForId(type, cap.ReportId, data, o, length) != HidReportDescriptor.Success ||
+                        Native.SetUsageValue(type, cap.UsagePage, cap.LinkCollection, cap.Usage, 0, data, z, length) != HidReportDescriptor.Success ||
+                        Native.SetUsageValue(type, cap.UsagePage, cap.LinkCollection, cap.Usage, all, data, o, length) != HidReportDescriptor.Success)
+                        continue;
+                }
+                if (HidReportDescriptor.LocateField(zero, ones, cap.BitSize) is not int offset)
+                    continue;
+                return new(report, cap.ReportId, length, offset, cap.BitSize, cap.LogicalMin, cap.LogicalMax,
+                    cap.UsagePage, cap.Usage);
+            }
+            return null;
+        }
+        finally
+        {
+            Native.FreePreparsedData(data);
+        }
+    }
+
     private static Native.HidCaps ReadOpenedCaps(SafeFileHandle handle, HidInterface endpoint, Native.HidAttributes attributes)
     {
         if (Native.GetPreparsedData(handle, out var data) == 0)
@@ -334,6 +389,23 @@ public sealed class WindowsReceiverTransport : IReceiverTransport
         public ValueTask WriteFeatureAsync(byte[] report, CancellationToken token) => Feature(report, true, token);
 
         public ValueTask ReadFeatureAsync(byte[] report, CancellationToken token) => Feature(report, false, token);
+
+        public unsafe ValueTask ReadInputReportAsync(byte[] report, CancellationToken token)
+        {
+            // 与特征报告相同，只在零访问的同步句柄上发 GET_REPORT，不占用 mouclass/kbdclass 的输入通道。
+            if (!featureOnly)
+                throw new TransportException(ReadIssue.IoError, "主动读取输入报告需通过 FeatureOnly 会话访问");
+            CheckLength(report, caps.InputLength);
+            token.ThrowIfCancellationRequested();
+            report.AsSpan(1).Clear();
+            fixed (byte* buffer = report)
+            {
+                if (Native.GetInputReport(handle, buffer, (uint)report.Length) == 0)
+                    throw WindowsErrors.Last("读取 HID 输入报告");
+            }
+            token.ThrowIfCancellationRequested();
+            return ValueTask.CompletedTask;
+        }
 
         private unsafe ValueTask Feature(byte[] report, bool write, CancellationToken token)
         {

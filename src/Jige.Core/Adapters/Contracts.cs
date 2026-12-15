@@ -50,6 +50,10 @@ public interface IHidSession : IDisposable
     ValueTask<int> ReadInputAsync(byte[] report, CancellationToken cancellationToken);
     ValueTask WriteFeatureAsync(byte[] report, CancellationToken cancellationToken);
     ValueTask ReadFeatureAsync(byte[] report, CancellationToken cancellationToken);
+
+    /// <summary>主动读取一份输入报告（HID GET_REPORT，类型 Input），用于标准电量字段等只读查询。</summary>
+    ValueTask ReadInputReportAsync(byte[] report, CancellationToken cancellationToken) =>
+        throw new TransportException(ReadIssue.IoError, "当前会话不支持主动读取输入报告");
 }
 
 public interface ISerialSession : IDisposable

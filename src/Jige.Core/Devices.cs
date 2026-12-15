@@ -1,3 +1,5 @@
+using Jige.Core.Adapters;
+
 namespace Jige.Core;
 
 public enum DeviceConnection { Receiver, UsbCable, Bluetooth }
@@ -66,6 +68,8 @@ public sealed record HidInterface(
     public HidBus Bus { get; init; } = HidBus.Usb;
     internal ulong? BluetoothAddress { get; init; }
     internal bool BluetoothHid { get; init; }
+    /// <summary>蓝牙 HID 集合声明的标准电量字段（枚举时由 Windows 解析描述符得到，未声明时为 null）。</summary>
+    public StandardHidBatteryField? StandardBattery { get; init; }
     internal bool IsExternalReceiverBus => Bus is HidBus.Usb or HidBus.Bluetooth || BluetoothHid;
     internal bool InputOnly { get; init; }
     internal bool FeatureOnly { get; init; }
@@ -83,6 +87,8 @@ public sealed record DeviceInventory(
     IReadOnlyList<string> Warnings)
 {
     public IReadOnlyList<BluetoothDevice> Bluetooth { get; init; } = [];
+    /// <summary>诊断时对已连接 BLE 设备读取电量服务的结果（仅诊断使用）。</summary>
+    public IReadOnlyList<BleBatteryProbe> BleBattery { get; init; } = [];
 }
 
 public enum FrameDirection { Sent, Received, Incomplete }

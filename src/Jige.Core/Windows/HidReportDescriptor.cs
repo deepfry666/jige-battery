@@ -10,6 +10,70 @@ internal static class HidReportDescriptor
     internal const int CapStructSize = 72;
     internal const int CapReportIdOffset = 2;
 
+    // HIDP_VALUE_CAPS 字段偏移（hidpi.h）：UsagePage 0、ReportID 2、LinkCollection 6、IsRange 12、BitSize 18、
+    // ReportCount 20、LogicalMin 40、LogicalMax 44、Range.UsageMin / NotRange.Usage 56、Range.UsageMax 58。
+    internal readonly record struct BatteryValueCap(
+        byte ReportId, ushort UsagePage, ushort Usage, ushort LinkCollection, int BitSize, int LogicalMin, int LogicalMax);
+
+    /// <summary>在 HidP_GetValueCaps 结果中找出标准电量字段；Battery Strength 优先于 Absolute State Of Charge。</summary>
+    public static BatteryValueCap? FindBatteryCap(ReadOnlySpan<byte> capsBuffer, int count)
+    {
+        int available = Math.Min(count, capsBuffer.Length / CapStructSize);
+        BatteryValueCap? fallback = null;
+        for (int i = 0; i < available; i++)
+        {
+            var cap = capsBuffer.Slice(i * CapStructSize, CapStructSize);
+            ushort page = Read16(cap, 0);
+            bool isRange = cap[12] != 0;
+            ushort first = Read16(cap, 56), last = isRange ? Read16(cap, 58) : first;
+            ushort usage = page == Jige.Core.Adapters.StandardHidBattery.GenericDeviceControls
+                ? Jige.Core.Adapters.StandardHidBattery.BatteryStrength
+                : Jige.Core.Adapters.StandardHidBattery.AbsoluteStateOfCharge;
+            if (!Jige.Core.Adapters.StandardHidBattery.IsBatteryUsage(page, usage) || usage < first || usage > last)
+                continue;
+            int bitSize = Read16(cap, 18);
+            int reportCount = Read16(cap, 20);
+            int min = BitConverter.ToInt32(cap[40..44]);
+            int max = BitConverter.ToInt32(cap[44..48]);
+            // Windows 对 1 字节编码的 255 等逻辑最大值会按有符号数还原成 -1，按字段位宽恢复为无符号值。
+            if (max <= min && min >= 0 && bitSize is > 0 and < 32)
+                max = (int)((uint)max & ((1u << bitSize) - 1));
+            if (bitSize is < 1 or > 32 || reportCount != 1 || min < 0 || max <= min)
+                continue;
+            var found = new BatteryValueCap(cap[2], page, usage, Read16(cap, 6), bitSize, min, max);
+            if (page == Jige.Core.Adapters.StandardHidBattery.GenericDeviceControls)
+                return found;
+            fallback ??= found;
+        }
+        return fallback;
+
+        static ushort Read16(ReadOnlySpan<byte> span, int offset) => (ushort)(span[offset] | span[offset + 1] << 8);
+    }
+
+    /// <summary>
+    /// 对比同一报告分别写入全 0 与全 1 的本机缓冲区（HidP_SetUsageValue，不访问设备），得到字段的起始位。
+    /// 变化位必须连续且数量等于位宽，否则视为无法定位。
+    /// </summary>
+    public static int? LocateField(ReadOnlySpan<byte> zero, ReadOnlySpan<byte> ones, int bitSize)
+    {
+        if (zero.Length != ones.Length || bitSize < 1)
+            return null;
+        int first = -1, changed = 0, lastBit = -1;
+        for (int bit = 0; bit < zero.Length * 8; bit++)
+        {
+            int mask = 1 << (bit & 7);
+            if ((zero[bit >> 3] & mask) == (ones[bit >> 3] & mask))
+                continue;
+            if (first < 0)
+                first = bit;
+            else if (bit != lastBit + 1)
+                return null;
+            lastBit = bit;
+            changed++;
+        }
+        return first >= 0 && changed == bitSize ? first : null;
+    }
+
     public static void CollectReportIds(ReadOnlySpan<byte> capsBuffer, int count, Span<bool> seen)
     {
         int available = Math.Min(count, capsBuffer.Length / CapStructSize);

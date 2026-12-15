@@ -148,6 +148,16 @@ public static partial class DiagnosticPrivacy
             case PassiveMouseAdapter or RapooVt9Adapter:
                 DomesticMouseStatus.Match(hid)?.CopyDiagnosticFields(raw, result);
                 return result;
+            case StandardHidBatteryAdapter:
+                // 只保留报告 ID 与电量字段所在字节，其余（可能含按键、坐标等）全部遮蔽。
+                if (hid.StandardBattery is { } field && raw.Length > 0)
+                {
+                    result[0] = raw[0];
+                    int first = field.BitOffset >> 3, last = (field.BitOffset + field.BitSize - 1) >> 3;
+                    for (int i = first; i <= last && i < raw.Length; i++)
+                        result[i] = raw[i];
+                }
+                return result;
             case MchoseKbAdapter:
                 CopyMchoseKb(raw, result);
                 return result;

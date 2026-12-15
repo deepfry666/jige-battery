@@ -82,6 +82,23 @@ public static class DiagnosticReport
             AppendContextSections(timeoutReport, context);
             return timeoutReport.ToString();
         }
+        // 只对 Windows 显示已连接的 BLE 设备读取标准电量服务（0x180F），不写特征、不订阅通知。
+        var connected = inventory.Bluetooth.Where(device => device.Connected == true && device.Address.HasValue)
+            .Select(device => device.Address!.Value).ToHashSet();
+        if (connected.Count > 0)
+        {
+            try
+            {
+                var probes = await WindowsDeviceDiscovery.ReadBleBatteryAsync(connected, cancellationToken).ConfigureAwait(false);
+                var cache = new BleBatteryCache();
+                cache.Record(connected, probes, 0);
+                inventory = inventory with { Bluetooth = cache.Apply(inventory.Bluetooth, 0), BleBattery = probes };
+            }
+            catch (TimeoutException)
+            {
+                inventory = inventory with { BleBattery = [.. connected.Select(address => new BleBatteryProbe(address, null, "枚举超时"))] };
+            }
+        }
         return await GenerateAsync(inventory, new WindowsReceiverTransport(), cancellationToken, 115200, context, liveRegistry)
             .ConfigureAwait(false);
     }
@@ -118,6 +135,9 @@ public static class DiagnosticReport
                 product += " · HID++ BLE";
             report.AppendLine(FormattableString.Invariant(
                 $"HID|{id}|{ReceiverAlias(endpoint)}|{endpoint.VendorId:X4}|{endpoint.ProductId:X4}|{endpoint.UsagePage:X4}|{endpoint.Usage:X4}|{endpoint.InputLength}|{endpoint.OutputLength}|{endpoint.FeatureLength}|{endpoint.InterfaceNumber:X2}|{product}"));
+            if (endpoint.StandardBattery is { } battery)
+                report.AppendLine(FormattableString.Invariant(
+                    $"标准电量字段|{id}|{battery.UsageText}|{battery.Report}|ID={battery.ReportId:X2}|长度={battery.ReportLength}|位={battery.BitOffset}+{battery.BitSize}|范围={battery.LogicalMin}-{battery.LogicalMax}"));
             // B3：路径开关登记在禁用表中的设备，直接说明原因且不打开设备句柄。
             if (DeviceCatalog.IsDisabledPath(endpoint, out var disabled))
             {
@@ -216,6 +236,11 @@ public static class DiagnosticReport
                 {
                     report.AppendLine(FormattableString.Invariant(
                         $"结果 {id} {elapsed} ms {reading.Device.Kind} 电量 {reading.Percentage?.ToString(CultureInfo.InvariantCulture) ?? "-"}% {reading.Charging} {reading.Link} {reading.Issue}"));
+                    if (adapter is StandardHidBatteryAdapter)
+                    {
+                        report.AppendLine($"标准电量|{id}|{reading.Device.Kind}|{reading.ProtocolSummary ?? "未取得报告"}|{DiagnosticPrivacy.SanitizeText(reading.Detail ?? "-")}");
+                        bluetoothHid.Add(reading);
+                    }
                     if (adapter is LogitechHidppAdapter or LogitechHeadsetAdapter)
                     {
                         var protocol = reading.ProtocolSummary ?? "未取得协议回复";
@@ -233,6 +258,13 @@ public static class DiagnosticReport
         {
             report.AppendLine(FormattableString.Invariant(
                 $"蓝牙电量来源|B{++bluetoothIndex}|{reading.Device.Kind}|{DiagnosticPrivacy.Product(reading.Device.Name, salt)}|电量={reading.Percentage?.ToString(CultureInfo.InvariantCulture) ?? "-"}%|{reading.Link}|{reading.ProtocolSummary ?? "蓝牙 HID++；未取得协议回复"}"));
+        }
+
+        int bleIndex = 0;
+        foreach (var probe in inventory.BleBattery)
+        {
+            report.AppendLine(FormattableString.Invariant(
+                $"BLE电量服务|L{++bleIndex}|电量={probe.Percentage?.ToString(CultureInfo.InvariantCulture) ?? "-"}%|{DiagnosticPrivacy.SanitizeText(probe.Status)}"));
         }
 
         AppendAdaptationSummary(report, inventory, hid, ids, receivers, devices);
@@ -453,7 +485,7 @@ public static class DiagnosticReport
 
     // 罗技 G535 使用 Consumer 集合；雷蛇 90B 在 Windows 上也可能直接挂在标准鼠标/键盘页的 91 字节特征集合上；华硕 Strix Go 2.4 使用 >= 64B 特征集合。
     private static bool IsRelevantHid(HidInterface hid) =>
-        hid.UsagePage is >= 0xFF00 || DomesticMouseStatus.Match(hid) is not null ||
+        hid.UsagePage is >= 0xFF00 || DomesticMouseStatus.Match(hid) is not null || StandardHidBatteryAdapter.IsCandidate(hid) ||
         LogitechHidppAdapter.IsHeadset(hid) || RazerFeatureAdapter.IsFeatureCollection(hid) ||
         (hid.VendorId == AsusHidProtocol.VendorId && AsusHidProtocol.FindHeadset(hid.ProductId) is not null &&
          hid.FeatureLength >= AsusHidProtocol.HeadsetMinLength);
@@ -524,6 +556,7 @@ public static class DiagnosticReport
         CorsairAdapter => "Corsair 海盗船",
         SplitCompxAdapter => "Endgame Gear / DAREU",
         ExtendedPeripheralsAdapter => "扩展品牌外设",
+        StandardHidBatteryAdapter => "蓝牙标准电量",
         _ => adapter.GetType().Name
     };
 
