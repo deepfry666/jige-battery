@@ -180,6 +180,29 @@ internal static unsafe partial class Native
     [LibraryImport("hid.dll", EntryPoint = "HidD_GetFeature", SetLastError = true)]
     internal static partial byte GetFeature(SafeFileHandle file, byte* data, uint length);
 
+    [LibraryImport("hid.dll", EntryPoint = "HidD_GetInputReport", SetLastError = true)]
+    internal static partial byte GetInputReport(SafeFileHandle file, byte* data, uint length);
+
+    // 以下两个 HidP_* 只在本机内存缓冲区上按预解析描述符排布字段，不与设备通信。
+    [LibraryImport("hid.dll", EntryPoint = "HidP_InitializeReportForID")]
+    internal static partial int InitializeReportForId(int reportType, byte reportId, nint data, byte* report, uint length);
+
+    [LibraryImport("hid.dll", EntryPoint = "HidP_SetUsageValue")]
+    internal static partial int SetUsageValue(int reportType, ushort usagePage, ushort linkCollection, ushort usage,
+        uint value, nint data, byte* report, uint length);
+
+    // bluetoothleapis.h：只调用读取服务表、特征表和特征值三个函数，不写特征、不订阅通知。
+    [LibraryImport("BluetoothApis.dll", EntryPoint = "BluetoothGATTGetServices")]
+    internal static partial int GattGetServices(SafeFileHandle device, ushort count, byte* services, out ushort actual, uint flags);
+
+    [LibraryImport("BluetoothApis.dll", EntryPoint = "BluetoothGATTGetCharacteristics")]
+    internal static partial int GattGetCharacteristics(SafeFileHandle device, byte* service, ushort count,
+        byte* characteristics, out ushort actual, uint flags);
+
+    [LibraryImport("BluetoothApis.dll", EntryPoint = "BluetoothGATTGetCharacteristicValue")]
+    internal static partial int GattGetCharacteristicValue(SafeFileHandle device, byte* characteristic, uint size,
+        byte* value, out ushort required, uint flags);
+
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true,
         StringMarshalling = StringMarshalling.Utf16)]
     internal static partial SafeFileHandle CreateFile(

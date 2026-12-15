@@ -40,7 +40,7 @@ public sealed class AdapterRegistry
             new AsusHidAdapter(gates), new AsusOmniAdapter(gates), new MchoseKbAdapter(gates), new MchoseMouseAdapter(gates),
             passiveMouse ?? new PassiveMouseAdapter(), new RapooVt9Adapter(),
             new SteelSeriesAdapter(gates), new HyperXHeadsetAdapter(gates), new CorsairAdapter(gates),
-            new SplitCompxAdapter(gates), new ExtendedPeripheralsAdapter(gates));
+            new SplitCompxAdapter(gates), new ExtendedPeripheralsAdapter(gates), new StandardHidBatteryAdapter());
 
     internal static AdapterRegistry CreateForDiagnostics(int sonyBaudRate, SafetyGateStore? gates, AdapterRegistry? liveRegistry) =>
         CreateDefault(sonyBaudRate, gates, null, null, liveRegistry?.adapters.OfType<PassiveMouseAdapter>().FirstOrDefault());
@@ -60,6 +60,8 @@ public sealed class AdapterRegistry
                 logitech.ResetCache();
             else if (adapter is FinalmouseAdapter finalmouse)
                 finalmouse.ResetCache();
+            else if (adapter is StandardHidBatteryAdapter standard)
+                standard.ResetBackoff();
         }
     }
 

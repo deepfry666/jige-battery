@@ -123,6 +123,48 @@ Windows 经典蓝牙 HID 路径含 `VID&0002046D`，HID over GATT 路径形如 `
 
 适用于 Windows 已提供电量的蓝牙外设。用 SetupAPI 读取 `{104EA319-6EE2-4701-BD47-8DDBF425BBE5}, 2`。只有类型为 BYTE、长度为 1 且在 0–100 的值可用。用设备连接属性记录显式断开，主蓝牙节点优先于服务节点。Windows 公布设备类别时，用它识别鼠标、键盘或耳机。属性暂缺时保留上次读数并显示休眠。此路线不打开设备报告通道，不主动向设备发包，诊断标为「蓝牙属性（由 Windows 提供）」。设置「显示蓝牙设备」默认开启。[BatteryHub 本机属性用法](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/main/src/drivers/generic.cpp) · [Microsoft SetupDiGetDevicePropertyW](https://learn.microsoft.com/windows/win32/api/setupapi/nf-setupapi-setupdigetdevicepropertyw) · [Microsoft 设备类别属性](https://learn.microsoft.com/windows-hardware/drivers/install/devpkey-devicedisplay-category)
 
+### 蓝牙 HID 标准电量字段
+
+适用于在 HID 描述符里声明了标准电量字段的蓝牙鼠标、键盘等：Generic Device Controls `0x06:0x20`（Battery Strength），其次 Battery System `0x85:0x65`（Absolute State Of Charge）。
+
+- **识别**：
+  - 只检查蓝牙 HID 集合。枚举时由 Windows 解析描述符（`HidP_GetValueCaps`），要求 `ReportCount = 1`、逻辑最小值不小于 0，优先 Feature 报告，其次 Input 报告。
+  - 字段的位置靠两次本机 `HidP_SetUsageValue` 写入（全 0 与全 1）比对得到。这两次只改内存缓冲区，不与设备通信。
+  - 排除厂商集合（`≥ 0xFF00`）、UPS 与电源（`0x84` / `0x85` 顶层集合）。同一容器里有数位板集合（`0x0D`）时整台跳过，因为轮询数位板曾导致坐标异常。
+  - 已有罗技蓝牙 HID++（`FF43:0202`）的设备不重复读取。
+  - 同一容器只取一个集合。
+- **读取**：以零访问句柄打开集合，只发 GET_REPORT（`HidD_GetFeature` 或 `HidD_GetInputReport`），不监听输入通道，不写任何报告。
+- **换算**：
+  - 按逻辑范围换算为百分比。
+  - Windows 把 1 字节编码的 `255` 等最大值还原成负数时，按字段位宽恢复为无符号值。
+  - 苹果（`05AC`）声明 0–255 却直接上报百分比，按百分比处理。
+  - 原始值等于逻辑最小值时，多为「已声明未填充」，按暂无数据处理，不显示 0%。
+  - 越界值拒绝。
+- **合并与诊断**：
+  - 与 Windows 蓝牙属性按容器或地址合并，有效读数优先；读不到时回退 Windows 属性。
+  - 诊断中 `标准电量字段|H…` 给出字段位置，`标准电量|H…` 给出原始值与换算结果。回复只保留报告 ID 与字段所在字节。
+
+[BatteryHub 通用 HID 电量](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/2c90c5c0b35dce82df7c3b0258453d1f63767e13/src/drivers/generic.cpp#L249-L307) · [Linux hid-input 电量处理](https://github.com/torvalds/linux/blob/741be8d29b7ed4f9410ff8e70589e93b816f150a/drivers/hid/hid-input.c#L353-L622) · [Microsoft：系统独占集合仍可零访问打开](https://learn.microsoft.com/windows-hardware/drivers/hid/top-level-collections-opened-by-windows-for-system-use)
+
+### BLE 电量服务
+
+适用于公开标准 Battery Service（`0x180F`）的低功耗蓝牙设备。Windows 有时没有把读数同步进电量属性，或者属性长期不更新（Windows 不订阅 Battery Level 通知）。
+
+- **找到服务**：Windows 把每个 GATT 服务注册为以服务 UUID 为类 GUID 的设备接口。几格枚举 `{0000180F-0000-1000-8000-00805F9B34FB}` 接口，沿父节点 `BTHLE\DEV_<地址>` 取地址，与属性设备匹配。
+- **读取**：
+  - 调用 `BluetoothApis.dll` 的 `BluetoothGATTGetServices`、`BluetoothGATTGetCharacteristics`、`BluetoothGATTGetCharacteristicValue`。
+  - 服务表、特征表用 Windows 缓存；只有电量特征值（`0x2A19`）向设备读取，取第一个可读的电量特征。
+  - 值必须是单字节 0–100。
+  - 不写特征，不写 CCCD，不订阅通知。
+- **节奏**：
+  - 只读 Windows 显示「已连接」的设备，避免为已关机设备发起连接。连接无法取消，单次读取最长约 7 秒。
+  - 每台设备至少间隔 10 分钟读一次，失败同样退避。
+  - 30 分钟内的读数优先于 Windows 属性。
+  - 定向刷新与心跳只复用缓存，不额外读取。用户主动刷新可提前重读。
+- **诊断**：导出诊断时对已连接设备读取一次，以 `BLE电量服务|L…` 列出结果（不含地址），最终来源标为「BLE 电量服务」。
+
+[WattsLeft（C# / BluetoothApis）](https://github.com/veloxity343/WattsLeft/blob/cd8905aa342e4eed454e71e36bbf3399623a0202/src/WattsLeft.Core/Battery/BluetoothLeBattery.cs#L49-L123) · [BattTray GATT 实测](https://github.com/Jccqt/BattTray/blob/4739103713976b868047292be9aa66c8d004fc22/BattTray/Diagnostics/GattProbe.cs#L19-L63) · [BatteryHub 服务接口枚举](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/2c90c5c0b35dce82df7c3b0258453d1f63767e13/src/drivers/gamesir_ble.cpp#L86-L146) · [Microsoft BluetoothGATTGetCharacteristicValue](https://learn.microsoft.com/windows/win32/api/bluetoothleapis/nf-bluetoothleapis-bluetoothgattgetcharacteristicvalue) · [Microsoft GATT 客户端（连接行为）](https://learn.microsoft.com/windows/uwp/devices-sensors/gatt-client)
+
 ### HID++ 耳机
 
 适配 G533、G535、G633/G635、G933/G935、G733、G PRO / G PRO X 和部分 PRO X 2 变体。已收录 HID++ 耳机按地址 `FF`，匹配 `FF43:0202`，G535 `0AC4` 用 `000C:0001`。优先查询 `1004`，其次查 `1F20`，P0/P1 为大端毫伏值，P2 bit0 为已连接、bit1 为充电。毫伏转换为近似百分比并显示 `≈`。仅有非白名单旧命令的耳机固件暂不适配。[HaloBattery 耳机 PID 与路由](https://github.com/HeyOkay/HaloBattery/blob/main/providers/logitech.py) · [HeadsetControl](https://github.com/Sapd/HeadsetControl) · [Linux ADC 字段](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-logitech-hidpp.c)
