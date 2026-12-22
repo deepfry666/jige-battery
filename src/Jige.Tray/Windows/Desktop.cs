@@ -455,6 +455,8 @@ internal static unsafe class Desktop
         return PInvoke.GetLastInputInfo(ref info) ? info.dwTime : null;
     }
 
+    public static bool UserIdle() => PollSchedule.IsUserIdle(LastInputTick(), unchecked((uint)Environment.TickCount));
+
     /// <summary>A4：仅在用户点击时把文本写入系统剪贴板（CF_UNICODETEXT）。</summary>
     public static bool SetClipboardText(HWND owner, string text)
     {

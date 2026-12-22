@@ -66,13 +66,14 @@ internal sealed class DevicePoll
             var liveTargets = detected.Select(item => item.Target.Device.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
             HashSet<string>? incompleteReceivers = null;
             bool disconnected = false;
-            foreach (var device in detected)
+            var batches = await ReceiverReads.RunAsync(detected, device => device.Target.Endpoint.ReceiverId,
+                ReadBatchAsync, token).ConfigureAwait(false);
+            // 读取可以并行，汇总仍在这里按设备顺序进行，以下集合无需加锁。
+            for (int i = 0; i < detected.Length; i++)
             {
-                token.ThrowIfCancellationRequested();
-                try
+                var device = detected[i];
+                if (batches[i] is { } batch)
                 {
-                    // 罗技接收器下可能有多台设备，统一走多设备读取。
-                    var batch = await registry.ReadDevicesAsync(device, transport, null, token).ConfigureAwait(false);
                     readings.AddRange(batch);
                     if (device.IsMultiDevice && PollResult.IsIncompleteMultiDeviceBatch(batch, device.Target.Device.Id))
                     {
@@ -85,9 +86,8 @@ internal sealed class DevicePoll
                         liveTargets.Remove(device.Target.Device.Id);
                     }
                 }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                else
                 {
-                    Desktop.Log("读取设备电量失败", error);
                     if (device.IsMultiDevice)
                     {
                         incompleteReceivers ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -118,6 +118,20 @@ internal sealed class DevicePoll
         catch (TimeoutException)
         {
             return (new([], true, Complete: false), []);
+        }
+
+        async Task<IReadOnlyList<BatteryReading>?> ReadBatchAsync(DetectedDevice device)
+        {
+            try
+            {
+                // 罗技接收器下可能有多台设备，统一走多设备读取。
+                return await registry.ReadDevicesAsync(device, transport, null, token).ConfigureAwait(false);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                Desktop.Log("读取设备电量失败", error);
+                return null;
+            }
         }
     }
 
