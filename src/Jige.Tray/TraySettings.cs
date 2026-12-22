@@ -28,47 +28,52 @@ internal enum TaskbarStripStyle { Auto, Frameless, Capsule, Badges, Meter }
 [JsonConverter(typeof(JsonStringEnumConverter<TaskbarStripColorScheme>))]
 internal enum TaskbarStripColorScheme { Auto, Light, Dark, HighContrast, Monochrome, IceBlue, Sakura, Amber, NeonGreen }
 
+// 属性必须用 set 而不是 init：源生成反序列化会把 JSON 中缺失的 init 属性填成 0 / false，丢掉这里的默认值，
+// 而安装器写出的首份 config.json 只有 startWithWindows 与 welcomeShown 两项。
 internal sealed record TraySettings
 {
+    public const int CurrentVersion = 1;
+    /// <summary>配置版本；旧配置没有此项，读出为 0，用于只执行一次的修复。</summary>
+    public int SettingsVersion { get; set; }
     public static IReadOnlyList<int> PollIntervals { get; } = Array.AsReadOnly<int>([30, 60, 120]);
     /// <summary>单台设备可选的提醒阈值；比全局多一个 5%，适合掉电很慢的键盘。</summary>
     public static IReadOnlyList<int> DeviceThresholdOptions { get; } = Array.AsReadOnly<int>([5, 10, 15, 20, 30]);
 
-    public TrayDisplayLocation DisplayLocation { get; init; } = TrayDisplayLocation.Taskbar;
-    public TaskbarStripStyle TaskbarStyle { get; init; } = TaskbarStripStyle.Auto;
-    public TaskbarStripColorScheme TaskbarColor { get; init; } = TaskbarStripColorScheme.Auto;
-    public ThemeMode Theme { get; init; } = ThemeMode.Auto;
-    public TrayDisplayMode TrayMode { get; init; } = TrayDisplayMode.Custom;
-    public int LowBatteryThreshold { get; init; } = 15;
-    public int PollSeconds { get; init; } = 60;
-    public int GamePollSeconds { get; init; } = 300;
-    public bool GameSilent { get; init; } = true;
-    public bool ShowBluetoothDevices { get; init; } = true;
-    public bool StartWithWindows { get; init; } = true;
+    public TrayDisplayLocation DisplayLocation { get; set; } = TrayDisplayLocation.Taskbar;
+    public TaskbarStripStyle TaskbarStyle { get; set; } = TaskbarStripStyle.Auto;
+    public TaskbarStripColorScheme TaskbarColor { get; set; } = TaskbarStripColorScheme.Auto;
+    public ThemeMode Theme { get; set; } = ThemeMode.Auto;
+    public TrayDisplayMode TrayMode { get; set; } = TrayDisplayMode.Custom;
+    public int LowBatteryThreshold { get; set; } = 15;
+    public int PollSeconds { get; set; } = 60;
+    public int GamePollSeconds { get; set; } = 300;
+    public bool GameSilent { get; set; } = true;
+    public bool ShowBluetoothDevices { get; set; } = true;
+    public bool StartWithWindows { get; set; } = true;
     /// <summary>
     /// 后台每天检查一次正式版并预先下载、校验；安装仍需用户点击。
-    /// 用可空值保存：源生成反序列化不会保留 init 属性的初始值，旧配置缺少此项时为 null，按开启处理。
+    /// 用可空值保存，旧配置缺少此项时为 null，按开启处理。
     /// </summary>
-    public bool? AutoCheckUpdates { get; init; }
+    public bool? AutoCheckUpdates { get; set; }
 
     [JsonIgnore]
     public bool AutoUpdateEnabled => AutoCheckUpdates != false;
-    public bool? WelcomeShown { get; init; }
+    public bool? WelcomeShown { get; set; }
     /// <summary>显示预计可用时间（估算）。默认关闭；关闭时后台仍继续学习，打开后立即有数。</summary>
-    public bool ShowRuntimeEstimate { get; init; }
+    public bool ShowRuntimeEstimate { get; set; }
     /// <summary>充满时提醒拔线，默认关闭。</summary>
-    public bool FullChargeReminder { get; init; }
+    public bool FullChargeReminder { get; set; }
     /// <summary>进入游戏时若有设备电量偏低，弹一条不抢焦点的小横幅。默认开启（可空值兼容旧配置）。</summary>
-    public bool? GameEntryReminder { get; init; }
+    public bool? GameEntryReminder { get; set; }
 
     [JsonIgnore]
     public bool GameEntryReminderEnabled => GameEntryReminder != false;
     /// <summary>单台设备的低电量提醒阈值；未设置的设备跟随 <see cref="LowBatteryThreshold"/>。</summary>
-    public Dictionary<string, int> DeviceThresholds { get; init; } = new(StringComparer.OrdinalIgnoreCase);
-    public string[] GameProcessNames { get; init; } = [];
-    public Dictionary<string, string> DeviceAliases { get; init; } = new(StringComparer.OrdinalIgnoreCase);
-    public string[] HiddenDeviceIds { get; init; } = [];
-    public string[] TrayExcludedDeviceIds { get; init; } = [];
+    public Dictionary<string, int> DeviceThresholds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public string[] GameProcessNames { get; set; } = [];
+    public Dictionary<string, string> DeviceAliases { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public string[] HiddenDeviceIds { get; set; } = [];
+    public string[] TrayExcludedDeviceIds { get; set; } = [];
 
     public int ThresholdFor(string id) =>
         DeviceThresholds.TryGetValue(id, out int value) ? value : LowBatteryThreshold;
@@ -171,6 +176,30 @@ internal sealed record TraySettings
             : collapsed;
     }
 
+    /// <summary>
+    /// 修复 0.2.31 及更早版本：安装器首次写出的精简配置被读成「阈值 0%、不显示蓝牙、游戏中照常打扰、每 30 秒查询」并存回磁盘。
+    /// 界面从未提供 0% 选项，故以它识别受影响的配置；只在旧版本配置上执行一次，之后手动写入 0 会被保留。
+    /// </summary>
+    public TraySettings RepairLegacyDefaults()
+    {
+        if (SettingsVersion >= CurrentVersion)
+            return this;
+        var defaults = new TraySettings();
+        var repaired = this;
+        if (LowBatteryThreshold == 0)
+            repaired = repaired with
+            {
+                LowBatteryThreshold = defaults.LowBatteryThreshold,
+                ShowBluetoothDevices = true,
+                GameSilent = true,
+                PollSeconds = PollSeconds is 0 or 30 ? defaults.PollSeconds : PollSeconds
+            };
+        // 界面不提供游戏间隔选项；不大于平时间隔说明同样来自丢失的默认值（会让游戏中查询过密）。
+        if (GamePollSeconds <= PollSeconds)
+            repaired = repaired with { GamePollSeconds = defaults.GamePollSeconds };
+        return repaired;
+    }
+
     public TraySettings Normalize()
     {
         var aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -188,6 +217,7 @@ internal sealed record TraySettings
         var mode = TrayMode == TrayDisplayMode.LowestBattery ? TrayDisplayMode.LowestBattery : TrayDisplayMode.Custom;
         return this with
         {
+            SettingsVersion = CurrentVersion,
             TrayMode = mode,
             DisplayLocation = DisplayLocation == TrayDisplayLocation.TrayIcons
                 ? TrayDisplayLocation.TrayIcons : TrayDisplayLocation.Taskbar,
@@ -271,8 +301,9 @@ internal sealed class TrayFiles(string folder)
             using (var stream = File.OpenRead(ConfigPath))
                 loaded = JsonSerializer.Deserialize(stream, TrayJsonContext.Default.TraySettings)
                     ?? throw new JsonException("配置缺少根对象");
-            settings = loaded.Normalize();
-            if (settings.PollSeconds != loaded.PollSeconds || settings.TrayMode != loaded.TrayMode ||
+            var repaired = loaded.RepairLegacyDefaults();
+            settings = repaired.Normalize();
+            if (!ReferenceEquals(repaired, loaded) || settings.PollSeconds != loaded.PollSeconds || settings.TrayMode != loaded.TrayMode ||
                 settings.DisplayLocation != loaded.DisplayLocation || settings.Theme != loaded.Theme ||
                 settings.TaskbarStyle != loaded.TaskbarStyle || settings.TaskbarColor != loaded.TaskbarColor)
                 SaveMigratedSettings(settings, log);

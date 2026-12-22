@@ -11,6 +11,13 @@ internal sealed class PollSchedule(long createdMs)
 {
     public const int HeartbeatSeconds = 8;
     public const int GameHeartbeatSeconds = 30;
+    /// <summary>连续多次心跳都没有变化时放慢到 16 秒；状态一变或有插拔、唤醒、手动刷新就回到 8 秒。</summary>
+    public const int QuietHeartbeatSeconds = 16;
+    public const int QuietHeartbeatThreshold = 3;
+    /// <summary>键鼠空闲 2 分钟后视为无人操作，心跳放慢到 30 秒。</summary>
+    public const int UserIdleMs = 120_000;
+    public const int IdleHeartbeatSeconds = 30;
+    public const int IdleInputCheckIntervalMs = 1_000;
     /// <summary>R3：键鼠输入触发的休眠设备补心跳冷却时长，最多每 2 秒一次。</summary>
     public const int InputWakeCooldownMs = 2_000;
     /// <summary>
@@ -26,6 +33,7 @@ internal sealed class PollSchedule(long createdMs)
     private uint? lastObservedInputTick;
     private long lastInputWakeMs = long.MinValue / 2;
     private int inputWakeStreak;
+    private int quietHeartbeats;
     private bool requested;
     private bool userRequested;
     private bool urgentRescan;
@@ -39,6 +47,8 @@ internal sealed class PollSchedule(long createdMs)
 
     public void Request(bool userInitiated = true, bool rescan = false)
     {
+        if (userInitiated || rescan)
+            quietHeartbeats = 0;
         if (rescan)
         {
             forceRescan = true;
@@ -72,6 +82,7 @@ internal sealed class PollSchedule(long createdMs)
     /// <summary>系统从睡眠/休眠恢复：立即重新枚举并查询一次。</summary>
     public void NotifyPowerResume()
     {
+        quietHeartbeats = 0;
         forceRescan = true;
         urgentRescan = true;
         requested = true;
@@ -81,6 +92,7 @@ internal sealed class PollSchedule(long createdMs)
     /// <summary>检测到接收器插拔：失效缓存并尽快刷新。</summary>
     public void NotifyDeviceChange()
     {
+        quietHeartbeats = 0;
         forceRescan = true;
         urgentRescan = true;
         requested = true;
@@ -108,14 +120,15 @@ internal sealed class PollSchedule(long createdMs)
         return lastPollStartedMs.Value + settings.PollSeconds * 1000L;
     }
 
-    /// <summary>轻量在线心跳到期时间：平时 8 秒一次，游戏中 30 秒一次。</summary>
-    public long? HeartbeatDue(long nowMs, bool game, bool hasHeartbeatDevices)
+    /// <summary>轻量在线心跳到期时间：平时 8 秒一次，状态稳定后 16 秒，游戏中或无人操作时 30 秒。</summary>
+    public long? HeartbeatDue(long nowMs, bool game, bool hasHeartbeatDevices, bool userIdle = false)
     {
         if (Running || HeartbeatRunning || !hasHeartbeatDevices || lastPollStartedMs is null)
             return null;
         long anchor = lastHeartbeatStartedMs is { } hb && hb > lastPollStartedMs.Value
             ? hb : lastPollStartedMs.Value;
-        long intervalMs = (game ? GameHeartbeatSeconds : HeartbeatSeconds) * 1000L;
+        long intervalMs = 1000L * (game ? GameHeartbeatSeconds : userIdle ? IdleHeartbeatSeconds :
+            quietHeartbeats >= QuietHeartbeatThreshold ? QuietHeartbeatSeconds : HeartbeatSeconds);
         return anchor + intervalMs;
     }
 
@@ -174,6 +187,18 @@ internal sealed class PollSchedule(long createdMs)
 
     public void CompleteHeartbeat() => HeartbeatRunning = false;
 
+    /// <summary>记录本次心跳是否带来状态变化，用于稳定后放慢节奏。</summary>
+    public void RecordHeartbeatOutcome(bool changed) =>
+        quietHeartbeats = changed ? 0 : Math.Min(QuietHeartbeatThreshold, quietHeartbeats + 1);
+
+    /// <summary>两个时间戳都是会回绕的 32 位毫秒数，用无符号差值比较。</summary>
+    public static bool IsUserIdle(uint? lastInputTick, uint nowTick) =>
+        lastInputTick is uint tick && unchecked(nowTick - tick) is >= UserIdleMs and < int.MaxValue;
+
+    /// <summary>自上次检查以来是否有新输入；没有基线时按有处理，交给完整流程建立基线。</summary>
+    public bool HasNewInput(uint? currentInputTick) =>
+        currentInputTick is uint tick && lastObservedInputTick != tick;
+
     /// <summary>记录当前系统最后输入时间戳作为基线，避免设备刚进入休眠就被旧输入误触发。</summary>
     public void SyncLastInputTick(uint? currentInputTick)
     {
@@ -187,10 +212,10 @@ internal sealed class PollSchedule(long createdMs)
         Math.Min(InputWakeMaxCooldownMs, (long)InputWakeCooldownMs << Math.Clamp(inputWakeStreak - 1, 0, 8));
 
     /// <summary>下一次输入检测的合理等待毫秒数：冷却中直接睡到冷却结束，避免退避期间每 500ms 空转唤醒。</summary>
-    public long InputCheckDelayMs(long nowMs)
+    public long InputCheckDelayMs(long nowMs, bool userIdle = false)
     {
         long remaining = lastInputWakeMs + InputWakeCooldown - nowMs;
-        return Math.Max(InputCheckIntervalMs, remaining);
+        return Math.Max(userIdle ? IdleInputCheckIntervalMs : InputCheckIntervalMs, remaining);
     }
 
     /// <summary>

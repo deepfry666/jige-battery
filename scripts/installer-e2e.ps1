@@ -164,6 +164,15 @@ Assert-True (-not (Test-Path $desktopLink)) '覆盖升级不重建已删除的�
 if ($trayStarted) {
   $trayRestarted = Wait-Until { Test-TrayRunning } 20 '新版托盘启动'
   Assert-True $trayRestarted '升级后新版托盘重新启动'
+  # 首份精简配置缺失的字段必须取默认值；旧版已写坏的配置（阈值 0%）也必须修复。
+  $defaultsReady = Wait-Until {
+    try {
+      $config = Get-Content $configPath -Raw -Encoding utf8 | ConvertFrom-Json
+      $config.lowBatteryThreshold -eq 15 -and $config.pollSeconds -eq 60 -and $config.gamePollSeconds -eq 300 -and
+        $config.showBluetoothDevices -eq $true -and $config.gameSilent -eq $true
+    } catch { $false }
+  } 20 '默认设置就绪'
+  Assert-True $defaultsReady '默认阈值、查询间隔、蓝牙显示与游戏免打扰正确'
 }
 EndStep
 

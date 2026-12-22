@@ -11,6 +11,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PublishAot Condition="'$(RuntimeIdentifier)' == 'win-x64'">true</PublishAot>
     <OptimizationPreference Condition="'$(PublishAot)' == 'true'">Size</OptimizationPreference>
+    <!-- 托盘堆很小，不需要常驻的后台 GC 线程。 -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <DebuggerSupport Condition="'$(PublishAot)' == 'true'">false</DebuggerSupport>
   </PropertyGroup>
   <ItemGroup>

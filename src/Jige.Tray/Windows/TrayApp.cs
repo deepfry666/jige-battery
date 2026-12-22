@@ -97,6 +97,8 @@ internal sealed partial class TrayApp : IDisposable
     private bool hasHeartbeatDevices;
     private bool bluetoothRefreshPending;
     private bool hadAsleepDevices;
+    // 除「休眠设备等待键鼠输入」之外最早的待办时刻；为 null 表示当前没有安排输入检查。
+    private long? inputOnlyUntilMs;
     private DetectedDevice[] currentPushTargets = [];
     private CancellationTokenSource? pushCancellation;
     private Task pushTask = Task.CompletedTask;
@@ -735,6 +737,8 @@ internal sealed partial class TrayApp : IDisposable
                     ProcessWork();
                     return true;
                 }
+                if (wParam.Value == WorkTimer && ContinueInputWait())
+                    return true;
                 ProcessWork();
                 if (wParam.Value == GameSettleTimer && stripZOrderPending)
                 {
@@ -972,7 +976,7 @@ internal sealed partial class TrayApp : IDisposable
 
         if (schedule.Due(model.Settings, nowTick, game.Game) <= nowTick)
             StartPoll(nowTick);
-        else if (schedule.HeartbeatDue(nowTick, game.Game, hasHeartbeatDevices) <= nowTick)
+        else if (schedule.HeartbeatDue(nowTick, game.Game, hasHeartbeatDevices, Desktop.UserIdle()) <= nowTick)
             StartHeartbeat(nowTick);
         else if (hasAsleep && schedule.ShouldWakeHeartbeatOnInput(Desktop.LastInputTick(), nowTick, true, game.Game))
             StartHeartbeat(nowTick, model.AsleepDeviceIds(), inputWake: true);
@@ -997,15 +1001,30 @@ internal sealed partial class TrayApp : IDisposable
         ScheduleWork(now, nowTick);
     }
 
+    /// <summary>
+    /// 休眠设备等待用户输入期间，定时器每秒会醒来一两次。没有新输入且没有其他待办时只重新计时，
+    /// 不再重复查询前台窗口、游戏状态和整套设备列表。
+    /// </summary>
+    private bool ContinueInputWait()
+    {
+        if (inputOnlyUntilMs is not long until || schedule.HasNewInput(Desktop.LastInputTick()))
+            return false;
+        long nowTick = Environment.TickCount64;
+        if (nowTick >= until)
+            return false;
+        ArmTimer(WorkTimer, (uint)Math.Clamp(
+            Math.Min(until - nowTick, schedule.InputCheckDelayMs(nowTick, Desktop.UserIdle())), 10, int.MaxValue));
+        return true;
+    }
+
     private void ScheduleWork(DateTimeOffset now, long nowTick)
     {
         long? dueMs = null;
+        bool userIdle = Desktop.UserIdle();
         if (schedule.Due(model.Settings, nowTick, game.Game) is long pollTick)
             dueMs = Math.Max(0, pollTick - nowTick);
-        if (schedule.HeartbeatDue(nowTick, game.Game, hasHeartbeatDevices) is long hbTick)
+        if (schedule.HeartbeatDue(nowTick, game.Game, hasHeartbeatDevices, userIdle) is long hbTick)
             dueMs = EarlierMs(dueMs, Math.Max(0, hbTick - nowTick));
-        if ((hasHeartbeatDevices || model.HasAsleepLogitechOrBluetoothDevices) && model.HasAsleepDevices && !game.Game && !schedule.Running && !schedule.HeartbeatRunning)
-            dueMs = EarlierMs(dueMs, schedule.InputCheckDelayMs(nowTick));
 
         DateTimeOffset? wallDue = model.NextSleepTimeout(now);
         if (popup?.NoticeId is { } id)
@@ -1027,6 +1046,13 @@ internal sealed partial class TrayApp : IDisposable
         wallDue = Earlier(Earlier(Earlier(wallDue, textDue), hoverTextDue), welcomeExpires);
         if (wallDue is { } wallTime)
             dueMs = EarlierMs(dueMs, Math.Max(0, (long)Math.Ceiling((wallTime - now).TotalMilliseconds)));
+
+        inputOnlyUntilMs = null;
+        if ((hasHeartbeatDevices || model.HasAsleepLogitechOrBluetoothDevices) && model.HasAsleepDevices && !game.Game && !schedule.Running && !schedule.HeartbeatRunning)
+        {
+            inputOnlyUntilMs = dueMs is long other ? nowTick + other : long.MaxValue;
+            dueMs = EarlierMs(dueMs, schedule.InputCheckDelayMs(nowTick, userIdle));
+        }
 
         if (dueMs is { } ms)
             ArmTimer(WorkTimer, (uint)Math.Clamp(ms, 10, int.MaxValue));
@@ -1235,6 +1261,7 @@ internal sealed partial class TrayApp : IDisposable
                 events.RecordReadFailure(update.Issue, nowTick);
             var (uiChanged, needsFullRefresh, refreshIds) = model.ApplyPresenceDetailed(
                 updates, DateTimeOffset.UtcNow, events.LogDeviceLinkChange);
+            schedule.RecordHeartbeatOutcome(uiChanged || needsFullRefresh || refreshIds.Length > 0);
             if (uiChanged)
             {
                 if (updates.Any(update => update.Battery is not null))
