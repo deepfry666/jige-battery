@@ -13,6 +13,7 @@ internal sealed class DevicePoll
     private readonly WindowsReceiverTransport transport = new();
     private readonly DeviceTopologyCache topology;
     private readonly BluetoothScanThrottle bluetoothThrottle = new();
+    private readonly BleBatteryCache bleBattery = new();
     private long lastBluetoothHeartbeatMs = long.MinValue / 2;
 
     public DevicePoll(SafetyGateStore gates, IReadOnlyDictionary<string, DeviceIdentity> savedLogitechSlots)
@@ -30,12 +31,14 @@ internal sealed class DevicePoll
     {
         topology.Invalidate();
         bluetoothThrottle.Invalidate();
+        bleBattery.ResetAttempts();
         registry.ResetPollingCaches();
     }
 
     public void ResetPollingCaches()
     {
         bluetoothThrottle.Invalidate();
+        bleBattery.ResetAttempts();
         registry.ResetPollingCaches();
     }
 
@@ -53,7 +56,7 @@ internal sealed class DevicePoll
                 try
                 {
                     var properties = await WindowsDeviceDiscovery.ScanBluetoothAsync(token).ConfigureAwait(false);
-                    bluetooth = properties.Devices;
+                    bluetooth = await ApplyBleBatteryAsync(properties.Devices, allowRead: true, token).ConfigureAwait(false);
                     bluetoothScanFailed = properties.Warnings.Count > 0;
                 }
                 catch (TimeoutException)
@@ -153,7 +156,7 @@ internal sealed class DevicePoll
                 try
                 {
                     var properties = await WindowsDeviceDiscovery.ScanBluetoothAsync(token).ConfigureAwait(false);
-                    bluetooth = properties.Devices;
+                    bluetooth = await ApplyBleBatteryAsync(properties.Devices, allowRead: false, token).ConfigureAwait(false);
                 }
                 catch (TimeoutException) { }
             }
@@ -259,7 +262,7 @@ internal sealed class DevicePoll
                     try
                     {
                         var properties = await WindowsDeviceDiscovery.ScanBluetoothAsync(token).ConfigureAwait(false);
-                        bluetooth = properties.Devices;
+                        bluetooth = await ApplyBleBatteryAsync(properties.Devices, allowRead: false, token).ConfigureAwait(false);
                     }
                     catch (TimeoutException) { }
                 }
@@ -278,6 +281,34 @@ internal sealed class DevicePoll
         {
             return [];
         }
+    }
+
+    /// <summary>
+    /// 用 BLE 电量服务的实时读数覆盖 Windows 电量属性。只在完整轮询时对已连接且到期的设备读取，
+    /// 定向刷新和心跳只复用缓存；读取失败不影响 Windows 属性的显示。
+    /// </summary>
+    private async Task<IReadOnlyList<BluetoothDevice>> ApplyBleBatteryAsync(
+        IReadOnlyList<BluetoothDevice> devices, bool allowRead, CancellationToken token)
+    {
+        long now = Environment.TickCount64;
+        if (allowRead)
+        {
+            var due = bleBattery.Due(devices, now);
+            if (due.Count > 0)
+            {
+                IReadOnlyList<BleBatteryProbe> probes = [];
+                try
+                {
+                    probes = await WindowsDeviceDiscovery.ReadBleBatteryAsync(due, token).ConfigureAwait(false);
+                }
+                catch (Exception error) when (error is not OperationCanceledException)
+                {
+                    Desktop.Log("读取 BLE 电量服务失败", error);
+                }
+                bleBattery.Record(due, probes, now);
+            }
+        }
+        return bleBattery.Apply(devices, Environment.TickCount64);
     }
 
     /// <summary>被动等待设备上报连接状态或电量。</summary>

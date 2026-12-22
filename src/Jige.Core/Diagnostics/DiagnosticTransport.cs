@@ -160,6 +160,10 @@ internal sealed class DiagnosticTransport(IReceiverTransport inner, IDeviceAdapt
             owner.TransferReportAsync(endpoint, DiagnosticOperation.GetFeature, report, () => session.ReadFeatureAsync(report, token),
                 argument: report[0]);
 
+        public ValueTask ReadInputReportAsync(byte[] report, CancellationToken token) =>
+            owner.TransferReportAsync(endpoint, DiagnosticOperation.HidInput, report, () => session.ReadInputReportAsync(report, token),
+                argument: report[0]);
+
         public void Dispose() => session.Dispose();
     }
 

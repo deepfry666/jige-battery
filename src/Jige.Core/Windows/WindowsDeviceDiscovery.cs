@@ -216,6 +216,8 @@ public static partial class WindowsDeviceDiscovery
             var ancestors = ReadAncestors(node.DevInst);
             var bus = HidBusClassifier.Classify(path, nodeId, ancestors);
             var receiver = ReadReceiverId(set, node, nodeId, path, ancestors);
+            // 仅蓝牙 HID 集合查找标准电量字段；只解析本机描述符，不访问设备。
+            var battery = bus == HidBus.Bluetooth ? WindowsReceiverTransport.ProbeStandardBattery(handle) : null;
             return new(receiver, path, vid, pid, product, caps.UsagePage, caps.Usage,
                 caps.InputLength, caps.OutputLength, caps.FeatureLength, interfaceNumber)
             {
@@ -225,8 +227,9 @@ public static partial class WindowsDeviceDiscovery
                 FeatureReportIds = featureIds,
                 Bus = bus,
                 BluetoothHid = bus == HidBus.Bluetooth,
-                BluetoothAddress = vid == 0x046D && caps is { UsagePage: 0xFF43, Usage: 0x0202 }
-                    ? FindBluetoothAddress(ancestors) : null
+                BluetoothAddress = vid == 0x046D && caps is { UsagePage: 0xFF43, Usage: 0x0202 } || battery is not null
+                    ? FindBluetoothAddress(ancestors) : null,
+                StandardBattery = battery
             };
         }
         catch (TransportException error)

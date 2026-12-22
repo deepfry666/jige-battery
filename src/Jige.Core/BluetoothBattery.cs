@@ -8,6 +8,8 @@ public sealed record BluetoothDevice(string Container, string Name, DeviceKind K
 {
     internal ulong? Address { get; init; }
     internal bool MainNode { get; init; }
+    /// <summary>电量来自 BLE 电量服务的实时读取，而不是 Windows 缓存的电量属性。</summary>
+    internal bool FromGatt { get; init; }
 }
 
 public static class BluetoothBattery
@@ -113,11 +115,13 @@ public static class BluetoothBattery
             AdaptationSource.Generic, Connection: DeviceConnection.Bluetooth)
         {
             BluetoothContainerKey = DeviceId(endpoint.Container, null),
-            SourceLabel = "Windows 蓝牙"
+            SourceLabel = endpoint.FromGatt ? "BLE 电量服务" : "Windows 蓝牙"
         };
         return new(device, link == LinkState.Online ? endpoint.Percentage : null, false, ChargingState.Unknown, link, now)
         {
-            ProtocolSummary = $"蓝牙属性（由 Windows 提供）；HID++ —；功能索引 —；电量属性 {endpoint.Percentage?.ToString() ?? "—"}"
+            ProtocolSummary = endpoint.FromGatt
+                ? $"BLE 电量服务 0x180F / 0x2A19（设备实时读取）；电量 {endpoint.Percentage?.ToString() ?? "—"}"
+                : $"蓝牙属性（由 Windows 提供）；HID++ —；功能索引 —；电量属性 {endpoint.Percentage?.ToString() ?? "—"}"
         };
     }
 }

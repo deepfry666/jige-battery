@@ -142,6 +142,8 @@ Get-FileHash .\Jige-Setup-0.2.32-x64.exe -Algorithm SHA256
 | Rapoo VT9 Pro | `24AE:1205`，Rapoo Feature 2A | OpenMouse | 仅按资料 |
 | [罗技 HID++](docs/protocols.md#罗技-hid-10-与-20) | Bolt、Unifying、Nano、LIGHTSPEED 及符合识别条件的接收器；支持老款 HID++ 1.0、USB 线缆及符合条件的罗技蓝牙鼠标和键盘 | Solaar / HaloBattery / Linux | 仅按资料 |
 | [Windows 蓝牙电量](docs/protocols.md#windows-蓝牙电量属性) | Windows 提供电量的各品牌蓝牙外设。支持在「管理设备」里关闭显示，与同一台设备的 HID++ 电量自动合并 | Windows 设备属性 | 仅按资料 |
+| [蓝牙 HID 标准电量](docs/protocols.md#蓝牙-hid-标准电量字段) | 描述符声明标准电量字段的各品牌蓝牙鼠标、键盘；Windows 不显示电量时也能读，与 Windows 电量自动合并 | BatteryHub / Linux hid-input | 仅按资料 |
+| [BLE 电量服务](docs/protocols.md#ble-电量服务) | 公开标准电量服务的低功耗蓝牙外设；补上 Windows 没同步或长期不更新的电量，已连接时最多每 10 分钟读一次 | WattsLeft / BattTray / BatteryHub | 仅按资料 |
 | [Logitech HID++ 耳机](docs/protocols.md#hid-耳机) | G533、G535、G733、G935、G PRO X Wireless 等匹配型号；部分读数为估算 | HaloBattery / HeadsetControl / Linux | 仅按资料 |
 | [Logitech Centurion](docs/protocols.md#logitech-centurion-与-astro-a50-gen-5) | G PRO X 2、G522、G325 的无线接收器 | 多方开源实现一致 / 单一来源，按型号 | 仅按资料 |
 | [ASTRO A50 Gen 5](docs/protocols.md#logitech-centurion-与-astro-a50-gen-5) | 底座 `046D:0B1C` | 单一来源 | 仅按资料 |
