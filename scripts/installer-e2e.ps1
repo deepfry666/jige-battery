@@ -164,15 +164,22 @@ Assert-True (-not (Test-Path $desktopLink)) '覆盖升级不重建已删除的�
 if ($trayStarted) {
   $trayRestarted = Wait-Until { Test-TrayRunning } 20 '新版托盘启动'
   Assert-True $trayRestarted '升级后新版托盘重新启动'
-  # 首份精简配置缺失的字段必须取默认值；旧版已写坏的配置（阈值 0%）也必须修复。
+  # 0.2.31 及更早版本会把首份精简配置写坏（阈值 0%、30 秒查询、蓝牙与免打扰关闭），新版启动后必须修复。
+  # 托盘读到正常配置时不会重写文件，因此允许字段缺失：缺失即使用程序默认值，由单元测试 LowOverheadTests 覆盖。
+  $expectedDefaults = [ordered]@{
+    lowBatteryThreshold = 15; pollSeconds = 60; gamePollSeconds = 300; showBluetoothDevices = $true; gameSilent = $true
+  }
   $defaultsReady = Wait-Until {
-    try {
-      $config = Get-Content $configPath -Raw -Encoding utf8 | ConvertFrom-Json
-      $config.lowBatteryThreshold -eq 15 -and $config.pollSeconds -eq 60 -and $config.gamePollSeconds -eq 300 -and
-        $config.showBluetoothDevices -eq $true -and $config.gameSilent -eq $true
-    } catch { $false }
+    try { $config = Get-Content $configPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { return $false }
+    if ($null -eq $config) { return $false }
+    foreach ($name in $expectedDefaults.Keys) {
+      $field = $config.PSObject.Properties[$name]
+      if ($field -and $field.Value -ne $expectedDefaults[$name]) { return $false }
+    }
+    return $true
   } 20 '默认设置就绪'
-  Assert-True $defaultsReady '默认阈值、查询间隔、蓝牙显示与游戏免打扰正确'
+  if (-not $defaultsReady) { Get-Content $configPath -Raw -Encoding utf8 | Write-Host }
+  Assert-True $defaultsReady '配置中没有丢失默认值造成的错误设置'
 }
 EndStep
 
