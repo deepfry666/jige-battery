@@ -102,6 +102,7 @@ internal sealed partial class TrayApp : IDisposable
     private DetectedDevice[] currentPushTargets = [];
     private CancellationTokenSource? pushCancellation;
     private Task pushTask = Task.CompletedTask;
+    private readonly PushListenerGate pushGate = new();
     private uint? clickedIconId;
     private DateTimeOffset? nextWelcomeAttempt;
     private DateTimeOffset? welcomeExpires;
@@ -138,10 +139,7 @@ internal sealed partial class TrayApp : IDisposable
     private Task heartbeatTask = Task.CompletedTask;
     private Task cancelWork = Task.CompletedTask;
     private Task heartbeatCancelWork = Task.CompletedTask;
-    private readonly object stateWriteLock = new();
-    private (TrayState State, long GateVersion)? pendingStateWrite;
-    private bool stateWriteActive;
-    private Task stateWrite = Task.CompletedTask;
+    private readonly LatestWriter<StateWrite> stateWriter;
     private long lastSavedGateVersion;
 
     private unsafe TrayApp()
@@ -156,6 +154,7 @@ internal sealed partial class TrayApp : IDisposable
         model = new(settings, state);
         gates = new(model.InitialBlockedReceivers);
         lastSavedGateVersion = gates.Version;
+        stateWriter = new(WriteState, error => Desktop.Log("保存电量记录失败", error));
         gates.Rejected += events.LogSafetyGateRejection;
         poll = new(gates, model.SavedLogitechSlots());
         InitializeTaskbarBackdrop();
@@ -1095,7 +1094,7 @@ internal sealed partial class TrayApp : IDisposable
                 PollResult? result;
                 try
                 {
-                    await stoppingTargetedPush.ConfigureAwait(false);
+                    await WaitForPushExitAsync(stoppingTargetedPush, targetedToken).ConfigureAwait(false);
                     result = await poll.RunTargetedAsync(targetedIds!, showBluetooth, targetedToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (targetedToken.IsCancellationRequested)
@@ -1132,7 +1131,7 @@ internal sealed partial class TrayApp : IDisposable
             DetectedDevice[] pushTargets = [];
             try
             {
-                await stoppingPush.ConfigureAwait(false);
+                await WaitForPushExitAsync(stoppingPush, token).ConfigureAwait(false);
                 (result, pushTargets) = await poll.RunAsync(forceRescan, showBluetooth, token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -1224,7 +1223,7 @@ internal sealed partial class TrayApp : IDisposable
             PresenceUpdate[] updates;
             try
             {
-                await stoppingPush.ConfigureAwait(false);
+                await WaitForPushExitAsync(stoppingPush, token).ConfigureAwait(false);
                 updates = await poll.RunHeartbeatAsync(token, onlyDeviceIds, showBluetooth).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -1294,7 +1293,7 @@ internal sealed partial class TrayApp : IDisposable
             try
             {
                 BatteryReading? lastPassiveReading = null;
-                await poll.ListenPushAsync(target, update =>
+                await pushGate.RunAsync(target.Target.Endpoint.Path, () => poll.ListenPushAsync(target, update =>
                 {
                     if (token.IsCancellationRequested)
                         return;
@@ -1309,7 +1308,7 @@ internal sealed partial class TrayApp : IDisposable
                     }
                     pushResults.Enqueue(update);
                     PInvoke.PostMessage(destination, PushPresenceMessage, default, default);
-                }, token).ConfigureAwait(false);
+                }, token), token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -1323,6 +1322,12 @@ internal sealed partial class TrayApp : IDisposable
                 Desktop.Log("设备推送监听异常", error);
             }
         })));
+    }
+
+    private static async Task WaitForPushExitAsync(Task listeners, CancellationToken token)
+    {
+        if (!await PushListenerGate.WaitForExitAsync(listeners, PushListenerGate.StopGrace, token).ConfigureAwait(false))
+            Desktop.Log("设备推送监听未能及时退出，已跳过等待，继续查询其他设备");
     }
 
     private void StopPushListeners()
@@ -1382,55 +1387,15 @@ internal sealed partial class TrayApp : IDisposable
     private void SaveState()
     {
         long gateVersion = gates.Version;
-        var snapshot = model.Snapshot(gates.Snapshot());
-        lock (stateWriteLock)
-        {
-            pendingStateWrite = (snapshot, gateVersion);
-            if (!stateWriteActive)
-            {
-                stateWriteActive = true;
-                stateWrite = Task.Run(DrainStateWrites);
-            }
-        }
+        stateWriter.Post(new(model.Snapshot(gates.Snapshot()), gateVersion));
     }
 
-    private void DrainStateWrites()
+    private sealed record StateWrite(TrayState State, long GateVersion);
+
+    private void WriteState(StateWrite next)
     {
-        try
-        {
-            while (true)
-            {
-                (TrayState State, long GateVersion) next;
-                lock (stateWriteLock)
-                {
-                    if (pendingStateWrite is not { } item)
-                    {
-                        stateWriteActive = false;
-                        return;
-                    }
-                    next = item;
-                    pendingStateWrite = null;
-                }
-                try
-                {
-                    files.SaveState(next.State);
-                    Interlocked.Exchange(ref lastSavedGateVersion, next.GateVersion);
-                }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-                {
-                    Desktop.Log("保存电量记录失败", error);
-                }
-                catch (Exception error)
-                {
-                    Desktop.Log("保存电量记录发生异常", error);
-                }
-            }
-        }
-        finally
-        {
-            lock (stateWriteLock)
-                stateWriteActive = false;
-        }
+        files.SaveState(next.State);
+        Interlocked.Exchange(ref lastSavedGateVersion, next.GateVersion);
     }
 
     private bool SaveSettings(TraySettings settings, bool userInitiated = false)
@@ -2905,15 +2870,15 @@ internal sealed partial class TrayApp : IDisposable
     {
         try
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            // 时限只用来停止继续查询设备；到点后仍写出已收集的内容，并标明哪些设备没有查完。
+            using var queryLimit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             string report = await DiagnosticReport
-                .GenerateWindowsAsync(timeout.Token, context, poll.Registry).ConfigureAwait(false);
+                .GenerateWindowsAsync(token, context, poll.Registry, queryLimit.Token).ConfigureAwait(false);
             report += "\r\n# 请先完整检查报告，再自行决定是否复制、发送。几格不会上传。\r\n";
             string log = Desktop.RecentLog(80);
             if (log.Length > 0)
                 report += "\r\n# 托盘日志（最多 80 行）\r\n" + log;
-            await diagnostics.WriteAsync(report, timeout.Token).ConfigureAwait(false);
+            await diagnostics.WriteAsync(report, token).ConfigureAwait(false);
             return true;
         }
         catch (Exception error)
@@ -3065,10 +3030,6 @@ internal sealed partial class TrayApp : IDisposable
         if (model.HasUnsavedRuntime)
             SaveState();
 
-        Task currentStateWrite;
-        lock (stateWriteLock)
-            currentStateWrite = stateWrite;
-
         long shutdownDeadline = Environment.TickCount64 + 3_000;
         foreach (var (name, task) in new (string Name, Task Work)[]
         {
@@ -3076,7 +3037,7 @@ internal sealed partial class TrayApp : IDisposable
             ("心跳", heartbeatTask),
             ("推送", pushTask),
             ("更新", updateWork),
-            ("状态写盘", currentStateWrite),
+            ("状态写盘", stateWriter.Work),
             ("诊断导出", diagnostics.Work ?? Task.CompletedTask)
         })
         {

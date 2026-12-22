@@ -45,6 +45,41 @@ public sealed class DiagnosticTests
     }
 
     [Fact]
+    public async Task QueryLimitKeepsCollectedDevicesAndMarksTheRest()
+    {
+        // 依次为：Sony 已查完、第一只 Compx 查询中到时、第二只尚未查询。
+        var second = Compx with { ReceiverId = "container-2", Path = "mouse-2" };
+        using var limit = new CancellationTokenSource();
+        int reads = 0;
+        var transport = new FakeReceiverTransport(
+            (Sony.Path, [new(DiagnosticOperation.OpenSerial, Issue: ReadIssue.Busy, Code: 32, Argument: 115200)]),
+            (Compx.Path, [new(DiagnosticOperation.OpenHid), new(DiagnosticOperation.HidInput, Issue: ReadIssue.Timeout),
+                new(DiagnosticOperation.HidOutput, MouseAdapterTests.CompxRequest)]))
+        {
+            OnOperation = operation =>
+            {
+                if (operation == DiagnosticOperation.HidOutput && ++reads == 1)
+                    limit.CancelAfter(50);
+            }
+        };
+        string report = await DiagnosticReport.GenerateAsync(new([Compx, second], [Sony], []), transport,
+            queryLimit: limit.Token).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Contains("结果 S1", report);
+        Assert.Contains("OP|H1|HidOutput|", report);
+        Assert.Contains("截断 H1 诊断时限已到，查询", report);
+        Assert.Contains("截断 H2 诊断时限已到，未查询此设备", report);
+        Assert.Contains("# 适配线索摘要", report);
+        Assert.Throws<FormatException>(() => FakeReceiverTransport.FromReport(report));
+
+        // 用户主动取消（例如退出程序）仍然中止整个导出。
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DiagnosticReport.GenerateAsync(
+            new([Compx], [], []), new FakeReceiverTransport(), cancelled.Token, queryLimit: limit.Token));
+    }
+
+    [Fact]
     public async Task ExportHidesIdentifiersAndPaddingAndCanBeReplayed()
     {
         var hid = Compx with
