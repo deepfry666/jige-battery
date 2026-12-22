@@ -67,7 +67,8 @@ public static class DiagnosticReport
 
     [SupportedOSPlatform("windows")]
     public static async Task<string> GenerateWindowsAsync(
-        CancellationToken cancellationToken = default, DiagnosticContext? context = null, AdapterRegistry? liveRegistry = null)
+        CancellationToken cancellationToken = default, DiagnosticContext? context = null, AdapterRegistry? liveRegistry = null,
+        CancellationToken queryLimit = default)
     {
         DeviceInventory inventory;
         try
@@ -82,13 +83,14 @@ public static class DiagnosticReport
             AppendContextSections(timeoutReport, context);
             return timeoutReport.ToString();
         }
-        return await GenerateAsync(inventory, new WindowsReceiverTransport(), cancellationToken, 115200, context, liveRegistry)
+        return await GenerateAsync(inventory, new WindowsReceiverTransport(), cancellationToken, 115200, context, liveRegistry, queryLimit)
             .ConfigureAwait(false);
     }
 
+    /// <param name="queryLimit">触发后不再查询设备，但仍返回已收集的内容；与取消整个导出的 cancellationToken 不同。</param>
     public static async Task<string> GenerateAsync(DeviceInventory inventory, IReceiverTransport transport,
         CancellationToken cancellationToken = default, int sonyBaudRate = 115200, DiagnosticContext? context = null,
-        AdapterRegistry? liveRegistry = null)
+        AdapterRegistry? liveRegistry = null, CancellationToken queryLimit = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var gates = context?.Gates;
@@ -152,6 +154,7 @@ public static class DiagnosticReport
         report.AppendLine(FormattableString.Invariant($"枚举警告数量 {inventory.Warnings.Count}"));
         var devices = registry.Detect(inventory).ToArray();
         var bluetoothHid = new List<BatteryReading>();
+        using var query = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, queryLimit);
         foreach (var adapter in registry.Adapters)
         {
             var targets = devices.Where(device => device.Adapter == adapter).ToArray();
@@ -202,16 +205,34 @@ public static class DiagnosticReport
                         report.AppendLine($"被动帧|{id}|{(frame.Valid ? "电量上报" : "未识别")}|{frame.Hex}");
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
+                if (queryLimit.IsCancellationRequested)
+                {
+                    report.AppendLine($"截断 {id} 诊断时限已到，未查询此设备");
+                    continue;
+                }
+
                 var capture = new DiagnosticTransport(transport, adapter);
                 long started = Stopwatch.GetTimestamp();
                 // 罗技接收器下可能有多台设备，统一走多设备读取，逐条输出结果。
-                var readings = await registry.ReadDevicesAsync(device, capture, null, cancellationToken).ConfigureAwait(false);
+                IReadOnlyList<BatteryReading> readings = [];
+                bool interrupted = false;
+                try
+                {
+                    readings = await registry.ReadDevicesAsync(device, capture, null, query.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (queryLimit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                {
+                    interrupted = true;
+                }
                 long elapsed = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
                 var (transfers, truncated) = capture.Finish();
                 WriteTransfers(report, ids, transfers);
                 WriteCollectionSummary(report, ids, transfers);
                 if (truncated)
                     report.AppendLine($"截断 {id} 耗尽诊断记录上限");
+                if (interrupted)
+                    report.AppendLine($"截断 {id} 诊断时限已到，查询 {elapsed} ms 后中止");
                 foreach (var reading in readings)
                 {
                     report.AppendLine(FormattableString.Invariant(
