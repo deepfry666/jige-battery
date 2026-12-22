@@ -34,6 +34,7 @@
 | 标为「同家族推定」与「仅按资料」设备的 Windows 实机读数核验 | 目前已实机验证 4 台（Sony INZONE H9 一代、游狼 HTX Ultra 8K、Razer BlackShark V3 Pro、ASUS ROG 键盘 `0B05:1934`）；其余多品牌设备与 Finalmouse ULX 逐帧读数持续待用户实机反馈升级 | 持续收集 |
 | `DeviceCatalog.DisabledPaths` 暂未启用路径（共 22 项） | 含 `3554:*` 未核实回复分支、ATK A9 Ultra（`373B:111A`）、游狼 Receiver RS（`33E4:3854`）与 Fenrir Asym（`33E4:3517`）、ASTRO A50 X（`046D:0B0B`）、Logitech PRO X 3（`046D:0B45`）、Endgame Gear 4K（`3367:1970`）及违背只读原则的雷蛇 PA/RACE 路径；仅在拿到实机只读证据后再逐项评估 | 待抓包 / 保持禁用 |
 | 渴创 Keychron 键盘 2.4 GHz 电量 | Q / K / V Max 等键盘经 Keychron Link 接收器连接时，尚无可核实的公开只读电量协议（Keychron QMK raw HID 命令表无电量查询，社区 Windows 实测 `A7/31` 无回复）；蓝牙连接已由 Windows 蓝牙电量覆盖。需用户抓取 Keychron Launcher 显示电量时的 `.pcapng` 后再评估 | 待抓包 |
+| 蓝牙标准电量补齐与 JBL Grip | Windows 未提供电量的 BLE 设备直读 `0x180F`、经典蓝牙 HID 标准电量字段兜底；首台实机目标 JBL Grip 音箱。路线与证据要求见 [bluetooth-roadmap.md](bluetooth-roadmap.md) | 待实机证据 |
 | 新品牌与新固件按需扩展 | 依据用户诊断报告与 Wireshark `.pcapng` 抓包按需适配，不盲目猜测命令 | 按需 |
 
 ### B. 性能、稳定性与发版质量
